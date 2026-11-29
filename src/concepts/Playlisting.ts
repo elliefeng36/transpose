@@ -94,6 +94,11 @@ export class PlaylistingConcept {
     return [{ playlist: doc._id }];
   }
 
+  async _details({ playlist }: { playlist: string }) {
+    const doc = await this.playlists.findOne({ _id: playlist });
+    return doc === null ? [] : [{ title: doc.title, owner: doc.owner }];
+  }
+
   async _getSongs({ playlist }: { playlist: string }) {
     const doc = await this.playlists.findOne({ _id: playlist });
     if (doc === null) return [];

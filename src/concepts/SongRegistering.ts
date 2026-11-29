@@ -9,6 +9,7 @@ export type Song = {
   title: string;
   artist: string;
   isrc?: string;
+  duration?: number; // seconds, as the first platform to report a length gave it
   default: { platform: Platform; songId: string; url: string };
   links: Array<{ platform: Platform; songId: string; url: string }>; // other variations of the default (e.g. music video v.s. lyric video for YouTube)
 };
@@ -23,7 +24,7 @@ export class SongRegisteringConcept {
     private readonly lookup: (
       platform: Platform,
       songId: string,
-    ) => Promise<{ title: string; artist: string; isrc?: string } | null>,
+    ) => Promise<{ title: string; artist: string; isrc?: string; duration?: number } | null>,
     private readonly match: (
       platform: Platform,
       title: string,
@@ -58,7 +59,10 @@ export class SongRegisteringConcept {
       if (sameRecording !== null) {
         await this.songs.updateOne(
           { _id: sameRecording._id },
-          { $push: { links: newLink } },
+          {
+            $push: { links: newLink },
+            ...SongRegisteringConcept.#durationIfMissing(sameRecording, details),
+          },
         );
         return { song: sameRecording._id };
       }
@@ -73,6 +77,7 @@ export class SongRegisteringConcept {
       links: [],
     };
     if (details.isrc !== undefined) song.isrc = details.isrc;
+    if (details.duration !== undefined) song.duration = details.duration;
     let other: Platform;
     if (ref.platform === "SPOTIFY") {
       other = "YOUTUBE";
@@ -109,7 +114,10 @@ export class SongRegisteringConcept {
       songId: ref.songId,
       url: originalLink(ref.platform, ref.songId),
     };
-    await this.songs.updateOne({ _id: id }, { $push: { links: newLink } });
+    await this.songs.updateOne(
+      { _id: id },
+      { $push: { links: newLink }, ...SongRegisteringConcept.#durationIfMissing(song, details) },
+    );
     return { song: id };
   }
 
@@ -131,12 +139,14 @@ export class SongRegisteringConcept {
       title: string;
       artist: string;
       isrc?: string;
+      duration?: number;
     } = {
       platform: song.platform,
       title: song.title,
       artist: song.artist,
     };
     if (song.isrc !== undefined) row.isrc = song.isrc;
+    if (song.duration !== undefined) row.duration = song.duration;
     return [row];
   }
 
@@ -178,6 +188,13 @@ export class SongRegisteringConcept {
       title: s.title,
       artist: s.artist,
     }));
+  }
+
+  // a song keeps the first length a platform reported for it
+  static #durationIfMissing(song: Song, details: { duration?: number }) {
+    return song.duration === undefined && details.duration !== undefined
+      ? { $set: { duration: details.duration } }
+      : {};
   }
 
   #findByLink(platform: Platform, songId: string) {

@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import assert from "node:assert/strict";
 import { assemble } from "@mit-sdg/sync-engine/assembly";
 import { applicationConceptSet } from "../concepts.ts";
+import { AuthenticatingConcept } from "../concepts/Authenticating.ts";
 import { MatchingConcept } from "../concepts/Matching.ts";
+import { SessioningConcept } from "../concepts/Sessioning.ts";
 import { PlaylistingConcept } from "../concepts/Playlisting.ts";
 import { PlaylistSharingConcept } from "../concepts/PlaylistSharing.ts";
 import { SongRegisteringConcept } from "../concepts/SongRegistering.ts";
@@ -17,6 +19,8 @@ function build({ db }: TestDb) {
   return assemble({
     conceptSet: applicationConceptSet,
     instances: {
+      Authenticating: new AuthenticatingConcept(db),
+      Sessioning: new SessioningConcept(),
       Matching: new MatchingConcept(db, async () => []),
       Playlisting: new PlaylistingConcept(db),
       PlaylistSharing: new PlaylistSharingConcept(db),

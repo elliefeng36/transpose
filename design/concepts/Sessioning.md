@@ -26,11 +26,11 @@ a set of Sessions with
 ## Actions
 
 ```actions
-start (subject: User) : returns (session: Session)
+start (subject: User) : returns (session: Session, expiresAt: DateTime)
   where a subject requests a session
   then
     create a random session valid for thirty minutes
-    returns session
+    returns session, expiresAt
 
 end (session: Session) : returns (ended: Flag)
   where a session identifier is supplied

@@ -23,6 +23,7 @@ a set of Songs with
   a title String
   an artist String
   an optional isrc String
+  an optional duration Number
   a default Link
   a links seq of Links
 a set of Links with
@@ -32,6 +33,7 @@ a set of Links with
   unique platform and songId
 Rule: url is the original song URL for platform and songId, built from them rather than copied from what was pasted.
 Rule: default is the link the song was registered from, and platform is its platform; links are the song's other links.
+Rule: duration is the song's length in seconds, as the first platform to report one gave it.
 ```
 
 ## Actions
@@ -46,11 +48,11 @@ register (link: String) : returns (song: Song)
     returns song
   where the song at link has an isrc that a registered song already has
   then
-    add a link for it to that song
+    add a link for it to that song, and record the duration the platform reports if the song has none
     returns song
   where the song at link is new
   then
-    add a new song with the link's platform, the title, artist, and isrc the platform reports, and that link as its default
+    add a new song with the link's platform, the title, artist, isrc, and duration the platform reports, and that link as its default
     if the other platform can be searched and has a match, add a link for it to links
     returns song
 
@@ -67,7 +69,7 @@ addLink (song: Song, link: String) : returns (song: Song)
     returns song
   where link names a song the platform knows
   then
-    add a link for it to song's links
+    add a link for it to song's links, and record the duration the platform reports if song has none
     returns song
 
 unregister (song: Song) : returns (song: Song)
@@ -86,8 +88,8 @@ unregister (song: Song) : returns (song: Song)
 _record (id: String) : optional (song: Song)
   The stored song record for use by playlist actions.
 
-_details (song: Song) : optional (platform: Platform, title: String, artist: String, isrc?: String)
-  No row when song is unknown. isrc is absent when no platform reported one.
+_details (song: Song) : optional (platform: Platform, title: String, artist: String, isrc?: String, duration?: Number)
+  No row when song is unknown. isrc and duration are absent when no platform reported them.
 _links (song: Song) : many (platform: Platform, songId: String, url: String)
   The song's other links in the order they were added; none when song is unknown.
 _link (song: Song, platform: Platform) : optional (url: String)
