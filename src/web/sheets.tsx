@@ -1,9 +1,9 @@
 // The popups: a new playlist, inviting someone, exporting, adding a song, and answering an invite.
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { call, errorCode, exportPlaylist, type Invitation, type SearchResult, type Song } from "./api.ts";
+import { call, errorCode, exportPlaylist, type Invitation, type SearchResult, type Song, type SpotifyTrack } from "./api.ts";
 import { CLEF, DropCap, LoadingStaff, Sheet, StaffLines } from "./components.tsx";
 import { LinkIcon, MusicNote, Plus, Search } from "./icons.tsx";
-import { linkPlatform, otherPlatform, platformName, type Platform } from "./music.ts";
+import { formatLength, linkPlatform, otherPlatform, platformName, type Platform } from "./music.ts";
 import { useNotify } from "./shell.ts";
 
 function useFocusFirst() {
@@ -203,36 +203,76 @@ export function ExportSheet({ playlist, defaultPlayer, onClose }: { playlist: st
   );
 }
 
-// ---- adding a song: search what's registered, or paste a link ----
+// ---- adding a song: search what's registered and Spotify's catalog, or paste a link ----
 
-export function AddSongSheet({ playlist, onClose, onAdded }: { playlist: string; onClose: () => void; onAdded: () => void }) {
-  const heading = useId();
-  const input = useFocusFirst();
-  const notify = useNotify();
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[] | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const pasted = linkPlatform(query);
+// Spotify search is slower than ours, so it waits for a longer pause in typing.
+const LOCAL_DELAY = 250;
+const SPOTIFY_DELAY = 500;
 
-  // search as they type, a moment after they stop
+/** Runs search a moment after text stops changing; null until the answer for the current text arrives. */
+function useSearch<T>(text: string | null, delay: number, search: (text: string) => Promise<T[]>) {
+  const [found, setFound] = useState<{ text: string; rows: T[] } | null>(null);
   useEffect(() => {
-    const text = query.trim();
-    if (pasted !== null || text === "") {
-      setResults(null);
-      return;
-    }
+    if (text === null) return;
     let current = true;
     const timer = setTimeout(() => {
-      call("/songs/search", { text: text.slice(0, 200) })
-        .then(({ songs }) => current && setResults(songs))
-        .catch(() => current && setResults([]));
-    }, 250);
+      search(text)
+        .then((rows) => current && setFound({ text, rows }))
+        .catch(() => current && setFound({ text, rows: [] }));
+    }, delay);
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [query, pasted]);
+  }, [text]);
+  return found !== null && found.text === text ? found.rows : null;
+}
+
+/** The end of a search result: a plus to add it, or a note that the playlist has it already. */
+function ResultEnd({ here }: { here: boolean }) {
+  return here ? (
+    <span className="result__here">IN THIS PLAYLIST</span>
+  ) : (
+    <span className="result__plus" aria-hidden="true">
+      <Plus size={22} />
+    </span>
+  );
+}
+
+const sameSong = (title: string, artist: string) => `${title.toLowerCase()}\n${artist.toLowerCase()}`;
+
+export function AddSongSheet({
+  playlist,
+  songs,
+  onClose,
+  onAdded,
+}: {
+  playlist: string;
+  /** the songs already in the playlist, so the search can say so rather than offer them again */
+  songs: Song[];
+  onClose: () => void;
+  onAdded: () => void;
+}) {
+  const heading = useId();
+  const input = useFocusFirst();
+  const notify = useNotify();
+  const [query, setQuery] = useState("");
+  // what the loading staff says while a song is being added
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const pasted = linkPlatform(query);
+  const text = pasted === null && query.trim() !== "" ? query.trim().slice(0, 200) : null;
+
+  const registered = useSearch<SearchResult>(text, LOCAL_DELAY, async (text) => (await call("/songs/search", { text })).songs);
+  const spotifyText = text !== null && text.length >= 2 ? text : null;
+  const catalog = useSearch<SpotifyTrack>(spotifyText, SPOTIFY_DELAY, async (text) => (await call("/songs/search-spotify", { text })).tracks);
+  // a Spotify track that is already on Transpose shows once, as the registered song
+  const known = new Set((registered ?? []).map((song) => sameSong(song.title, song.artist)));
+  const fromSpotify = catalog?.filter((track) => !known.has(sameSong(track.title, track.artist))) ?? null;
+  const here = new Set(songs.map((song) => song._id));
+  const hereOnSpotify = new Set(
+    songs.flatMap((song) => [song.default, ...song.links]).filter((link) => link.platform === "SPOTIFY").map((link) => link.songId),
+  );
 
   function explain(code: string) {
     if (code === "CONFLICT") return "That song is already in this playlist.";
@@ -241,8 +281,8 @@ export function AddSongSheet({ playlist, onClose, onAdded }: { playlist: string;
     return "Couldn't add the song. Try again.";
   }
 
-  async function add(label: string, request: () => Promise<unknown>) {
-    setBusy(label);
+  async function add(label: string, caption: string, request: () => Promise<unknown>) {
+    setBusy(caption);
     setError(null);
     try {
       await request();
@@ -254,6 +294,11 @@ export function AddSongSheet({ playlist, onClose, onAdded }: { playlist: string;
       setBusy(null);
     }
   }
+
+  const addLink = (label: string, link: string, platform: Platform) =>
+    add(label, `Finding it on ${platformName(otherPlatform(platform))} too…`, () =>
+      call("/playlists/add-link", { playlist, link }),
+    );
 
   return (
     <Sheet labelledBy={heading} onClose={onClose}>
@@ -284,13 +329,9 @@ export function AddSongSheet({ playlist, onClose, onAdded }: { playlist: string;
       </div>
 
       {busy !== null ? (
-        <LoadingStaff inline caption={pasted !== null ? `Finding it on ${platformName(otherPlatform(pasted))} too…` : "Adding…"} />
+        <LoadingStaff inline caption={busy} />
       ) : pasted !== null ? (
-        <button
-          type="button"
-          className="result result--link"
-          onClick={() => add("the song", () => call("/playlists/add-link", { playlist, link: query.trim() }))}
-        >
+        <button type="button" className="result result--link" onClick={() => addLink("the song", query.trim(), pasted)}>
           <span className="result__art" aria-hidden="true">
             <LinkIcon />
           </span>
@@ -302,36 +343,89 @@ export function AddSongSheet({ playlist, onClose, onAdded }: { playlist: string;
             <Plus size={22} />
           </span>
         </button>
-      ) : query.trim() === "" ? (
+      ) : text === null ? (
         <p className="hint">
-          Search songs already on Transpose by title or artist, or paste a Spotify or YouTube link to bring in a new one.
+          Search by title or artist: songs already on Transpose come first, then Spotify's catalog. Or paste a Spotify or
+          YouTube link.
         </p>
-      ) : results !== null && results.length === 0 ? (
-        <p className="hint">No songs on Transpose match that yet. Paste its Spotify or YouTube link to add it.</p>
+      ) : registered?.length === 0 && spotifyText === null ? (
+        <p className="hint">No songs on Transpose match that. Keep typing to search Spotify too.</p>
+      ) : registered?.length === 0 && catalog?.length === 0 ? (
+        <p className="hint">Nothing on Transpose or Spotify matches that. If it's on YouTube, paste its link to add it.</p>
       ) : (
-        <ul className="results" aria-label="Search results">
-          {(results ?? []).map((result) => (
-            <li key={result.song}>
-              <button
-                type="button"
-                className="result"
-                onClick={() => add(result.title, () => call("/playlists/add-song", { playlist, id: result.song }))}
-              >
-                <span className="result__art" aria-hidden="true">
-                  <MusicNote />
-                </span>
-                <span className="result__text">
-                  <span className="sr">Add </span>
-                  <span className="result__title">{result.title}</span>
-                  <span className="result__artist">{result.artist}</span>
-                </span>
-                <span className="result__plus" aria-hidden="true">
-                  <Plus size={22} />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          {registered !== null && registered.length > 0 && (
+            <section className="results-group" aria-labelledby={`${heading}-registered`}>
+              <h3 className="results-group__label" id={`${heading}-registered`}>
+                ON TRANSPOSE
+              </h3>
+              <ul className="results">
+                {registered.map((result) => (
+                  <li key={result.song}>
+                    <button
+                      type="button"
+                      className="result"
+                      disabled={here.has(result.song)}
+                      onClick={() =>
+                        add(result.title, "Adding…", () => call("/playlists/add-song", { playlist, id: result.song }))
+                      }
+                    >
+                      <span className="result__art" aria-hidden="true">
+                        <MusicNote />
+                      </span>
+                      <span className="result__text">
+                        {!here.has(result.song) && <span className="sr">Add </span>}
+                        <span className="result__title">{result.title}</span>
+                        <span className="result__artist">{result.artist}</span>
+                      </span>
+                      <ResultEnd here={here.has(result.song)} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {spotifyText !== null && (
+            <section className="results-group" aria-labelledby={`${heading}-spotify`} aria-busy={fromSpotify === null}>
+              <h3 className="results-group__label" id={`${heading}-spotify`}>
+                FROM SPOTIFY
+              </h3>
+              {fromSpotify === null ? (
+                <p className="results-group__note">Searching Spotify…</p>
+              ) : fromSpotify.length === 0 ? (
+                <p className="results-group__note">
+                  {catalog?.length === 0 ? "Spotify has nothing else that matches." : "Nothing new: those are all on Transpose already."}
+                </p>
+              ) : (
+                <ul className="results">
+                  {fromSpotify.map((track) => (
+                    <li key={track.songId}>
+                      <button
+                        type="button"
+                        className="result"
+                        disabled={hereOnSpotify.has(track.songId)}
+                        onClick={() => addLink(track.title, track.url, "SPOTIFY")}
+                      >
+                        <span className="result__art" aria-hidden="true">
+                          <MusicNote />
+                        </span>
+                        <span className="result__text">
+                          {!hereOnSpotify.has(track.songId) && <span className="sr">Add </span>}
+                          <span className="result__title">{track.title}</span>
+                          <span className="result__artist">{track.artist}</span>
+                          <span className="result__meta">
+                            {track.album} · {formatLength(track.duration)}
+                          </span>
+                        </span>
+                        <ResultEnd here={hereOnSpotify.has(track.songId)} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </>
       )}
       {error !== null && (
         <p className="message message--error" role="alert">

@@ -4,6 +4,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { afterAll, beforeAll, beforeEach, describe, it } from "bun:test";
 import { composition } from "../compositions/Transposing.ts";
 import { AuthenticatingConcept } from "../concepts/Authenticating.ts";
+import { CatalogSearchingConcept } from "../concepts/CatalogSearching.ts";
 import { MatchingConcept, RateLimited } from "../concepts/Matching.ts";
 import { SessioningConcept } from "../concepts/Sessioning.ts";
 import { PlaylistingConcept } from "../concepts/Playlisting.ts";
@@ -66,6 +67,7 @@ function build() {
       Authenticating: new AuthenticatingConcept(testDb.db),
       Sessioning: new SessioningConcept(),
       Playlisting: new PlaylistingConcept(testDb.db),
+      CatalogSearching: new CatalogSearchingConcept(testDb.db, async () => []),
       PlaylistSharing: new PlaylistSharingConcept(testDb.db),
       SongRegistering: new SongRegisteringConcept(
         testDb.db,

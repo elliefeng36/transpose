@@ -6,6 +6,7 @@ import { createGateway } from "@mit-sdg/sync-engine/boundary";
 import { createHttpHandler } from "@mit-sdg/sync-engine-http/handler";
 import { applicationConceptSet } from "../concepts.ts";
 import { AuthenticatingConcept } from "../concepts/Authenticating.ts";
+import { CatalogSearchingConcept, type CatalogTrack } from "../concepts/CatalogSearching.ts";
 import { MatchingConcept } from "../concepts/Matching.ts";
 import { PlaylistingConcept } from "../concepts/Playlisting.ts";
 import { PlaylistSharingConcept } from "../concepts/PlaylistSharing.ts";
@@ -20,6 +21,23 @@ import { openTestDb, type TestDb } from "./test-db.ts";
 const origin = "http://localhost:3000";
 const spotifyLink = "https://open.spotify.com/track/003vvx7Niy0yvhvHt4a68B";
 
+// what Spotify's catalog has for "memory cats", best first
+const BROADWAY: CatalogTrack = {
+  songId: "2222222222222222222222",
+  title: "Memory",
+  artist: 'Andrew Lloyd Webber, "Cats" 1983 Broadway Cast, Betty Buckley',
+  album: "Cats (Original Broadway Cast Recording)",
+  duration: 321,
+};
+const HUDSON: CatalogTrack = {
+  songId: "3333333333333333333333",
+  title: 'Memory - From The Motion Picture Soundtrack "Cats"',
+  artist: "Jennifer Hudson",
+  album: 'Memory (From The Motion Picture Soundtrack "Cats")',
+  duration: 265,
+};
+let catalogSearches = 0;
+
 let testDb: TestDb | undefined;
 let handler: (request: Request) => Promise<Response>;
 let app: ReturnType<typeof build>;
@@ -32,8 +50,10 @@ function build({ db }: TestDb) {
       Sessioning: new SessioningConcept(),
       SongRegistering: new SongRegisteringConcept(
         db,
-        async (platform) =>
-          platform === "SPOTIFY"
+        async (platform, songId) =>
+          songId === BROADWAY.songId
+            ? { title: BROADWAY.title, artist: BROADWAY.artist, duration: BROADWAY.duration }
+            : platform === "SPOTIFY"
             ? { title: "Mr. Brightside", artist: "The Killers", duration: 222 }
             : { title: "Mr. Brightside", artist: "The Killers" },
         async () => null,
@@ -41,6 +61,10 @@ function build({ db }: TestDb) {
       Playlisting: new PlaylistingConcept(db),
       Matching: new MatchingConcept(db, async (platform) => (platform === "YOUTUBE" ? ["gGdGFtwCNBE"] : [])),
       PlaylistSharing: new PlaylistSharingConcept(db),
+      CatalogSearching: new CatalogSearchingConcept(db, async (text) => {
+        catalogSearches++;
+        return text === "memory cats" ? [BROADWAY, HUDSON] : [];
+      }),
     },
     composition: { Transposing: transposing, SharingPlaylists: sharing, ...endpoints },
   });
@@ -197,6 +221,36 @@ describe("the library endpoints", () => {
     expect((await quinn("/songs/add-link", { playlist, id: cover, link: spotify })).status).toBe(403);
     const { body: { playlist: empty } } = await riley("/playlists/create", { title: "Empty" });
     expect((await riley("/songs/add-link", { playlist: empty, id: cover, link: spotify })).status).toBe(404);
+  });
+
+  it("searches Spotify for songs nobody has brought in, and adds one by its link", async () => {
+    const morgan = browser();
+    expect((await morgan("/songs/search-spotify", { text: "memory cats" })).status).toBe(401);
+    await morgan("/auth/register", { username: "morgan", password: "morgan's password" });
+
+    // case and extra spaces don't change the search
+    const { body } = await morgan("/songs/search-spotify", { text: "  Memory   CATS " });
+    const link = (id: string) => `https://open.spotify.com/track/${id}`;
+    expect(body).toEqual({
+      tracks: [
+        { ...BROADWAY, url: link(BROADWAY.songId) },
+        { ...HUDSON, url: link(HUDSON.songId) },
+      ],
+    });
+    // the same search again is answered without asking Spotify
+    expect((await morgan("/songs/search-spotify", { text: "memory cats" })).body).toEqual(body);
+    expect(catalogSearches).toBe(1);
+    expect((await morgan("/songs/search-spotify", { text: "no such song" })).body).toEqual({ tracks: [] });
+    expect((await morgan("/songs/search-spotify", { text: "   " })).status).toBe(400);
+
+    // picking a track adds it the way pasting its link does
+    const { body: { playlist } } = await morgan("/playlists/create", { title: "Musicals" });
+    const added = await morgan("/playlists/add-link", { playlist, link: body.tracks[0].url });
+    expect(added.status).toBe(200);
+    const page = (await morgan("/playlists/view", { playlist })).body.page;
+    expect(page.songs.map(({ song }: any) => song)).toMatchObject([
+      { _id: added.body.song, title: "Memory", duration: 321, default: { songId: BROADWAY.songId } },
+    ]);
   });
 
   it("lets an invitee decline", async () => {

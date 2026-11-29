@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { assemble } from "@mit-sdg/sync-engine/assembly";
 import { applicationConceptSet } from "../concepts.ts";
 import { AuthenticatingConcept } from "../concepts/Authenticating.ts";
+import { CatalogSearchingConcept } from "../concepts/CatalogSearching.ts";
 import { MatchingConcept } from "../concepts/Matching.ts";
 import { SessioningConcept } from "../concepts/Sessioning.ts";
 import { PlaylistingConcept } from "../concepts/Playlisting.ts";
@@ -22,6 +23,7 @@ function build({ db }: TestDb) {
       Authenticating: new AuthenticatingConcept(db),
       Sessioning: new SessioningConcept(),
       Matching: new MatchingConcept(db, async () => []),
+      CatalogSearching: new CatalogSearchingConcept(db, async () => []),
       Playlisting: new PlaylistingConcept(db),
       PlaylistSharing: new PlaylistSharingConcept(db),
       SongRegistering: new SongRegisteringConcept(

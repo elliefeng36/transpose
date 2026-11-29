@@ -19,4 +19,6 @@ instantiate Matching
 instantiate PlaylistSharing with
   User is Authenticating.Account
   Playlist is Playlisting.Playlist
+
+instantiate CatalogSearching
 ```

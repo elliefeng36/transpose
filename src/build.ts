@@ -12,7 +12,8 @@ import { SongRegisteringConcept } from "./concepts/SongRegistering.ts";
 import { PlaylistingConcept } from "./concepts/Playlisting.ts";
 import { applicationConceptSet } from "./concepts.ts";
 import { db } from "./db.ts";
-import { lookupSong, searchSong } from "./platform-apis.ts";
+import { CatalogSearchingConcept } from "./concepts/CatalogSearching.ts";
+import { lookupSong, searchCatalog, searchSong } from "./platform-apis.ts";
 
 // the Transposing reactions find the other platform's link, so register doesn't search itself
 async function noMatch(): Promise<string | null> {
@@ -42,6 +43,7 @@ export function buildApplicationOn(
       Playlisting: new PlaylistingConcept(database),
       Matching: new MatchingConcept(database, searchSong),
       PlaylistSharing: new PlaylistSharingConcept(database),
+      CatalogSearching: new CatalogSearchingConcept(database, searchCatalog),
     },
     composition: { Transposing: transposing, SharingPlaylists: sharingPlaylists, ...composition },
     // without this a failure only shows up as INTERNAL_ERROR

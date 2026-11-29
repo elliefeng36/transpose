@@ -249,7 +249,14 @@ export function PlaylistPage({ id, account, defaultPlayer }: { id: string; accou
         </ol>
       )}
 
-      {sheet === "add" && <AddSongSheet playlist={id} onClose={() => setSheet(null)} onAdded={reload} />}
+      {sheet === "add" && (
+        <AddSongSheet
+          playlist={id}
+          songs={page.songs.map(({ song }) => song)}
+          onClose={() => setSheet(null)}
+          onAdded={reload}
+        />
+      )}
       {sheet === "invite" && <InviteMemberSheet playlist={id} title={page.title} onClose={() => setSheet(null)} />}
       {sheet === "export" && <ExportSheet playlist={id} defaultPlayer={defaultPlayer} onClose={() => setSheet(null)} />}
       {linking !== null && (

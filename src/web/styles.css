@@ -970,6 +970,60 @@ dialog.sheet::backdrop {
   color: var(--accent);
 }
 
+.result:disabled {
+  cursor: default;
+  box-shadow: none;
+}
+
+.result:disabled .result__text {
+  opacity: 0.6;
+}
+
+.result__here {
+  flex: 0 0 auto;
+  /* two short lines, so the song's own text keeps its width on a phone */
+  max-width: 88px;
+  text-align: right;
+  line-height: 1.35;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+.result__meta {
+  display: block;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the search's two groups: songs on Transpose, then Spotify's catalog */
+.results-group {
+  margin-top: 22px;
+}
+
+.results-group__label {
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  color: var(--muted);
+}
+
+.results-group .results {
+  margin-top: 6px;
+}
+
+.results-group__note {
+  margin: 8px 12px 0;
+  font-size: 16px;
+  font-style: italic;
+  color: var(--muted);
+}
+
 /* the invitation's five-line staff */
 .invite-staff {
   position: relative;

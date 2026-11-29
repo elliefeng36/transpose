@@ -1,4 +1,5 @@
 // The Spotify and YouTube calls, lifted from src/tests/api-tests.ts.
+import { SlowDown, type CatalogTrack } from "./concepts/CatalogSearching.ts";
 import { RateLimited } from "./concepts/Matching.ts";
 import { originalLink, type Platform } from "./link-parsing-utils.ts";
 
@@ -195,6 +196,40 @@ export async function searchSong(
       .toSorted((a, b) => rank(a.snippet.channelTitle) - rank(b.snippet.channelTitle))
       .map((video) => video.id.videoId);
   }
+}
+
+/**
+ * CatalogSearching's search: the Spotify tracks that fit what someone typed, best first.
+ * Throws SlowDown when Spotify says to slow down, or any other error when the call fails.
+ */
+export async function searchCatalog(text: string): Promise<CatalogTrack[]> {
+  let response: Response;
+  try {
+    response = await callSpotify(`/search?type=track&limit=8&market=US&q=${encodeURIComponent(text)}`);
+  } catch (error) {
+    if (error instanceof RateLimited) throw new SlowDown(error.until);
+    throw error;
+  }
+  if (!response.ok) throw new Error(`Spotify search: ${response.status}`);
+  const body = await response.json();
+  type Track = {
+    id: string;
+    name: string;
+    artists: Array<{ name: string }>;
+    album: { name: string };
+    duration_ms: number;
+  };
+  // Spotify sometimes leaves a hole (null) in the list
+  const tracks: Array<Track | null> = body.tracks?.items ?? [];
+  return tracks
+    .filter((track): track is Track => track !== null && typeof track.id === "string")
+    .map((track) => ({
+      songId: track.id,
+      title: track.name,
+      artist: track.artists.map((a) => a.name).join(", "),
+      album: track.album.name,
+      duration: Math.round(track.duration_ms / 1000),
+    }));
 }
 
 // "TheKillers" is the same artist as "The Killers". When there are several artists, the first counts.

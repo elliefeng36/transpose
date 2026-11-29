@@ -1,0 +1,5 @@
+- need to be able to import playlists
+- make it so that
+- make adding songs better ... ? Idk I feel like adding from youtube songs is really not good but maybe that's ok since we added the "add from spotify catalog" thing
+- make it so that the loading song doesn't flicker -- e.g. it appears after 10 ms and then stays for at least a second, or somsething
+- make it so that songs play in the background even if you're not on that page
