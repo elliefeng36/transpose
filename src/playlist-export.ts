@@ -1,4 +1,4 @@
-import type { Playlist } from "../concepts/Playlisting.ts";
+import type { Playlist } from "./concepts/Playlisting.ts";
 
 type ExportOptions = {
   loadPlaylist(id: string, user: string): Promise<Pick<Playlist, "title" | "songs"> | null>;

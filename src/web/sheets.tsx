@@ -1,0 +1,526 @@
+// The popups: a new playlist, inviting someone, exporting, adding a song, and answering an invite.
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { call, errorCode, exportPlaylist, type Invitation, type SearchResult, type Song } from "./api.ts";
+import { CLEF, DropCap, LoadingStaff, Sheet, StaffLines } from "./components.tsx";
+import { LinkIcon, MusicNote, Plus, Search } from "./icons.tsx";
+import { linkPlatform, otherPlatform, platformName, type Platform } from "./music.ts";
+import { useNotify } from "./shell.ts";
+
+function useFocusFirst() {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return ref;
+}
+
+// ---- a new playlist ----
+
+export function NewPlaylistSheet({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const heading = useId();
+  const input = useFocusFirst();
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const name = title.trim();
+    if (name === "") return;
+    setBusy(true);
+    try {
+      const { playlist } = await call("/playlists/create", { title: name });
+      onCreated(playlist);
+      onClose();
+    } catch (failure) {
+      setError(
+        errorCode(failure) === "CONFLICT"
+          ? "There's already a playlist with that name on Transpose. Try another name."
+          : "Couldn't create the playlist. Try again.",
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet labelledBy={heading} onClose={onClose}>
+      <form onSubmit={submit}>
+        <div className="sheet__heading" style={{ display: "flex" }}>
+          <DropCap as="h2" small text="New playlist" id={heading} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor={`${heading}-title`}>
+            NAME
+          </label>
+          <input
+            ref={input}
+            id={`${heading}-title`}
+            className="input"
+            maxLength={100}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Road Trip"
+          />
+        </div>
+        {error !== null && (
+          <p className="message message--error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="sheet__buttons">
+          <button type="submit" className="pill-button pill-button--primary" disabled={busy || title.trim() === ""}>
+            CREATE
+          </button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+// ---- inviting someone to a playlist ----
+
+export function InviteMemberSheet({ playlist, title, onClose }: { playlist: string; title: string; onClose: () => void }) {
+  const heading = useId();
+  const input = useFocusFirst();
+  const notify = useNotify();
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const invitee = name.trim().toLowerCase();
+    if (!/^[a-z0-9_-]{3,32}$/.test(invitee)) {
+      setError("Usernames are 3–32 letters, numbers, dashes, or underscores.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await call("/playlists/invite", { playlist, invitee });
+      notify(`Invited ${invitee} to ${title}.`);
+      onClose();
+    } catch (failure) {
+      const code = errorCode(failure);
+      setError(
+        code === "NOT_FOUND"
+          ? "No one has that username."
+          : code === "FORBIDDEN"
+            ? "They're already on this playlist, or already invited."
+            : "Couldn't send the invite. Try again.",
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet labelledBy={heading} onClose={onClose}>
+      <form onSubmit={submit}>
+        <div className="sheet__heading" style={{ display: "flex" }}>
+          <DropCap as="h2" small text="Invite a friend" id={heading} />
+        </div>
+        <p className="hint">They can add songs once they accept. They'll find the invite under Invites.</p>
+        <div className="field">
+          <label className="label" htmlFor={`${heading}-name`}>
+            USERNAME
+          </label>
+          <input
+            ref={input}
+            id={`${heading}-name`}
+            className="input"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        {error !== null && (
+          <p className="message message--error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="sheet__buttons">
+          <button type="submit" className="pill-button pill-button--primary" disabled={busy || name.trim() === ""}>
+            INVITE
+          </button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+// ---- exporting through Soundiiz ----
+
+export function ExportSheet({ playlist, defaultPlayer, onClose }: { playlist: string; defaultPlayer: Platform; onClose: () => void }) {
+  const heading = useId();
+  const [state, setState] = useState<{ busy?: Platform; url?: string; error?: string }>({});
+
+  async function prepare(platform: Platform) {
+    setState({ busy: platform });
+    try {
+      const url = await exportPlaylist(playlist, platform === "SPOTIFY" ? "spotify" : "youtube");
+      setState({ url });
+    } catch (failure) {
+      setState({ error: failure instanceof Error ? failure.message : "Couldn't prepare the export." });
+    }
+  }
+
+  const order: Platform[] = [defaultPlayer, otherPlatform(defaultPlayer)];
+  return (
+    <Sheet labelledBy={heading} onClose={onClose}>
+      <div className="sheet__heading" style={{ display: "flex" }}>
+        <DropCap as="h2" small text="Export" id={heading} />
+      </div>
+      <p className="hint">
+        Soundiiz copies this playlist into your own account. You review its matches there before anything is saved.
+        Later changes here need a new export.
+      </p>
+      {state.url !== undefined ? (
+        <div className="sheet__buttons">
+          <a className="pill-button pill-button--primary" href={state.url} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+            OPEN SOUNDIIZ
+          </a>
+        </div>
+      ) : (
+        <div className="sheet__buttons">
+          {order.map((platform) => (
+            <button
+              key={platform}
+              type="button"
+              className={`pill-button${platform === defaultPlayer ? " pill-button--primary" : ""}`}
+              disabled={state.busy !== undefined}
+              onClick={() => prepare(platform)}
+            >
+              TO {platformName(platform).toUpperCase()}
+            </button>
+          ))}
+        </div>
+      )}
+      {state.busy !== undefined && <LoadingStaff inline caption="Preparing the export…" />}
+      {state.error !== undefined && (
+        <p className="message message--error" role="alert">
+          {state.error}
+        </p>
+      )}
+    </Sheet>
+  );
+}
+
+// ---- adding a song: search what's registered, or paste a link ----
+
+export function AddSongSheet({ playlist, onClose, onAdded }: { playlist: string; onClose: () => void; onAdded: () => void }) {
+  const heading = useId();
+  const input = useFocusFirst();
+  const notify = useNotify();
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchResult[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const pasted = linkPlatform(query);
+
+  // search as they type, a moment after they stop
+  useEffect(() => {
+    const text = query.trim();
+    if (pasted !== null || text === "") {
+      setResults(null);
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      call("/songs/search", { text: text.slice(0, 200) })
+        .then(({ songs }) => current && setResults(songs))
+        .catch(() => current && setResults([]));
+    }, 250);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [query, pasted]);
+
+  function explain(code: string) {
+    if (code === "CONFLICT") return "That song is already in this playlist.";
+    if (code === "INVALID_REQUEST") return "That link isn't a song we can find. Paste a link to a single track or video.";
+    if (code === "FORBIDDEN") return "You can't add songs to this playlist.";
+    return "Couldn't add the song. Try again.";
+  }
+
+  async function add(label: string, request: () => Promise<unknown>) {
+    setBusy(label);
+    setError(null);
+    try {
+      await request();
+      notify(`Added ${label}.`);
+      onAdded();
+      onClose();
+    } catch (failure) {
+      setError(explain(errorCode(failure)));
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Sheet labelledBy={heading} onClose={onClose}>
+      <div className="sheet__heading" style={{ display: "flex" }}>
+        <DropCap as="h2" small text="Add Song" id={heading} />
+      </div>
+      <div className="field">
+        <label className="sr" htmlFor={`${heading}-query`}>
+          Search songs, or paste a Spotify or YouTube link
+        </label>
+        <span className="field__icon">
+          <Search />
+        </span>
+        <input
+          ref={input}
+          id={`${heading}-query`}
+          className="input input--icon"
+          type="search"
+          autoComplete="off"
+          placeholder="Search, or paste a Spotify or YouTube link"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setError(null);
+          }}
+          disabled={busy !== null}
+        />
+      </div>
+
+      {busy !== null ? (
+        <LoadingStaff inline caption={pasted !== null ? `Finding it on ${platformName(otherPlatform(pasted))} too…` : "Adding…"} />
+      ) : pasted !== null ? (
+        <button
+          type="button"
+          className="result result--link"
+          onClick={() => add("the song", () => call("/playlists/add-link", { playlist, link: query.trim() }))}
+        >
+          <span className="result__art" aria-hidden="true">
+            <LinkIcon />
+          </span>
+          <span className="result__text">
+            <span className="result__title">Add from this {platformName(pasted)} link</span>
+            <span className="result__artist">Transpose will find the {platformName(otherPlatform(pasted))} version too.</span>
+          </span>
+          <span className="result__plus">
+            <Plus size={22} />
+          </span>
+        </button>
+      ) : query.trim() === "" ? (
+        <p className="hint">
+          Search songs already on Transpose by title or artist, or paste a Spotify or YouTube link to bring in a new one.
+        </p>
+      ) : results !== null && results.length === 0 ? (
+        <p className="hint">No songs on Transpose match that yet. Paste its Spotify or YouTube link to add it.</p>
+      ) : (
+        <ul className="results" aria-label="Search results">
+          {(results ?? []).map((result) => (
+            <li key={result.song}>
+              <button
+                type="button"
+                className="result"
+                onClick={() => add(result.title, () => call("/playlists/add-song", { playlist, id: result.song }))}
+              >
+                <span className="result__art" aria-hidden="true">
+                  <MusicNote />
+                </span>
+                <span className="result__text">
+                  <span className="sr">Add </span>
+                  <span className="result__title">{result.title}</span>
+                  <span className="result__artist">{result.artist}</span>
+                </span>
+                <span className="result__plus" aria-hidden="true">
+                  <Plus size={22} />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error !== null && (
+        <p className="message message--error" role="alert">
+          {error}
+        </p>
+      )}
+    </Sheet>
+  );
+}
+
+// ---- adding a song's link on the other platform by hand ----
+
+export function AddPlatformLinkSheet({
+  playlist,
+  song,
+  platform,
+  onClose,
+  onAdded,
+}: {
+  playlist: string;
+  song: Song;
+  platform: Platform;
+  onClose: () => void;
+  onAdded: () => void;
+}) {
+  const heading = useId();
+  const input = useFocusFirst();
+  const notify = useNotify();
+  const [link, setLink] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const name = platformName(platform);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const pasted = link.trim();
+    if (linkPlatform(pasted) !== platform) {
+      setError(`Paste a ${name} link: it should start with ${platform === "SPOTIFY" ? "open.spotify.com/track/" : "youtube.com or youtu.be"}.`);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const { song: owner } = await call("/songs/add-link", { playlist, id: song._id, link: pasted });
+      if (owner !== song._id) {
+        setError(`That ${name} link already belongs to another song on Transpose, so it wasn't added here.`);
+        setBusy(false);
+        return;
+      }
+      notify(`Added the ${name} link for ${song.title}.`);
+      onAdded();
+      onClose();
+    } catch (failure) {
+      const code = errorCode(failure);
+      setError(
+        code === "INVALID_REQUEST"
+          ? `That isn't a ${name} link to a song we can find.`
+          : code === "FORBIDDEN"
+            ? "You can't add to this playlist."
+            : code === "NOT_FOUND"
+              ? "That song isn't on this playlist anymore."
+              : "Couldn't add the link. Try again.",
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet labelledBy={heading} onClose={onClose}>
+      <form onSubmit={submit}>
+        <div className="sheet__heading" style={{ display: "flex" }}>
+          <DropCap as="h2" small text={`Add the ${name} link`} id={heading} />
+        </div>
+        <p className="hint">
+          Transpose couldn't find <em>{song.title}</em> by {song.artist} on {name}. If it's there under another name,
+          paste its link and everyone on this playlist can play it on {name}.
+        </p>
+        <div className="field">
+          <label className="label" htmlFor={`${heading}-link`}>
+            {name.toUpperCase()} LINK
+          </label>
+          <input
+            ref={input}
+            id={`${heading}-link`}
+            className="input"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={platform === "SPOTIFY" ? "https://open.spotify.com/track/…" : "https://www.youtube.com/watch?v=…"}
+            value={link}
+            onChange={(event) => {
+              setLink(event.target.value);
+              setError(null);
+            }}
+          />
+        </div>
+        {error !== null && (
+          <p className="message message--error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="sheet__buttons">
+          <button type="submit" className="pill-button pill-button--primary" disabled={busy || link.trim() === ""}>
+            ADD LINK
+          </button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+// ---- answering an invitation ----
+
+function permissions({ canAdd, canRemove }: { canAdd: boolean; canRemove: boolean }) {
+  if (canAdd && canRemove) return "can add · can remove";
+  if (canAdd) return "can add";
+  if (canRemove) return "can remove";
+  return "can listen";
+}
+
+export function InviteSheet({
+  invitation,
+  onClose,
+  onAnswered,
+}: {
+  invitation: Invitation;
+  onClose: () => void;
+  onAnswered: (accepted: boolean) => void;
+}) {
+  const heading = useId();
+  const notify = useNotify();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function answer(accept: boolean) {
+    setBusy(true);
+    try {
+      await call(accept ? "/invites/accept" : "/invites/decline", { invite: invitation.invite });
+      notify(accept ? `You joined ${invitation.title}.` : `Declined ${invitation.title}.`);
+      onAnswered(accept);
+    } catch {
+      setError("That invite isn't available anymore.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet labelledBy={heading} onClose={onClose}>
+      <div className="invite-staff">
+        <StaffLines />
+        <span className="clef" aria-hidden="true">
+          {CLEF}
+        </span>
+        <div className="invite-staff__title">
+          <h2 id={heading}>{invitation.title}</h2>
+        </div>
+        <p className="invite-staff__owner">
+          <span>
+            owner: <strong>{invitation.owner}</strong>
+          </span>
+        </p>
+        <div className="invite-staff__members">
+          <span>{invitation.members.length > 0 ? "other members:" : "no other members yet"}</span>
+          {invitation.members.map((member) => (
+            <button key={member.member} type="button" className="chip" aria-describedby={`${heading}-${member.member}`}>
+              <span className="chip__pill">{member.member}</span>
+              <span id={`${heading}-${member.member}`} role="tooltip" className="chip__tip">
+                {permissions(member)}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="invite-text">
+        <strong>{invitation.inviter}</strong> is inviting you to add songs to <em>{invitation.title}</em>.
+      </p>
+      <p className="invite-question">Do you accept?</p>
+      {error !== null && (
+        <p className="message message--error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="sheet__buttons">
+        <button type="button" className="pill-button pill-button--primary" disabled={busy} onClick={() => answer(true)}>
+          YES
+        </button>
+        <button type="button" className="pill-button" style={{ minWidth: 124 }} disabled={busy} onClick={() => answer(false)}>
+          NO
+        </button>
+      </div>
+    </Sheet>
+  );
+}

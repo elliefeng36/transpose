@@ -6,11 +6,15 @@
   "dependencies": {
     "@mit-sdg/sync-engine": "1.1.0",
     "@mit-sdg/sync-engine-http": "1.1.0",
-    "mongodb": "^7.7.0"
+    "mongodb": "^7.7.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
   },
   "devDependencies": {
     "@types/bun": "^1.4.0",
     "@types/node": "^24.0.0",
+    "@types/react": "19.1.12",
+    "@types/react-dom": "19.1.9",
     "mongodb-memory-server": "^11.3.0",
     "typescript": ">=6 <7"
   },

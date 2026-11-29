@@ -6,7 +6,8 @@ const SPOTIFY_CLIENT_ID = process.env["SPOTIFY_CLIENT_ID"] ?? "";
 const SPOTIFY_CLIENT_SECRET = process.env["SPOTIFY_CLIENT_SECRET"] ?? "";
 const YOUTUBE_API_KEY = process.env["YOUTUBE_API_KEY"] ?? "";
 
-export type SongDetails = { title: string; artist: string; isrc?: string };
+// duration is the length in whole seconds, when the platform reported one
+export type SongDetails = { title: string; artist: string; isrc?: string; duration?: number };
 
 // ---- spotify ----
 
@@ -114,10 +115,24 @@ async function lookupYoutubeVideo(videoId: string): Promise<SongDetails | null> 
   } else if (response.status === 400 || response.status === 404) {
     return null; // no such video
   }
-  const body = await callYoutube("/videos", { part: "snippet", id: videoId });
+  // contentDetails costs nothing extra and gives the length, which oEmbed doesn't report
+  const body = await callYoutube("/videos", { part: "snippet,contentDetails", id: videoId });
   const video = body.items?.[0];
   if (video === undefined) return null;
-  return cleanYoutubeDetails(video.snippet.title, video.snippet.channelTitle);
+  const details = cleanYoutubeDetails(video.snippet.title, video.snippet.channelTitle);
+  const duration = isoDurationSeconds(video.contentDetails?.duration);
+  if (duration !== undefined) details.duration = duration;
+  return details;
+}
+
+// "PT3M33S" -> 213. YouTube reports lengths as ISO 8601 durations.
+export function isoDurationSeconds(value: unknown): number | undefined {
+  if (typeof value !== "string") return undefined;
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(value);
+  if (m === null) return undefined;
+  const [days, hours, minutes, seconds] = m.slice(1).map((part) => Number(part ?? 0));
+  const total = ((days! * 24 + hours!) * 60 + minutes!) * 60 + seconds!;
+  return total > 0 ? total : undefined;
 }
 
 // ---- what the concepts call ----
@@ -134,6 +149,9 @@ export async function lookupSong(platform: Platform, songId: string): Promise<So
       artist: t.artists.map((a: { name: string }) => a.name).join(", "),
     };
     if (t.external_ids?.isrc) details.isrc = t.external_ids.isrc;
+    if (typeof t.duration_ms === "number" && t.duration_ms > 0) {
+      details.duration = Math.round(t.duration_ms / 1000);
+    }
     return details;
   } else {
     return lookupYoutubeVideo(songId);

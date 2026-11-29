@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Playlist } from "../concepts/Playlisting.ts";
-import { exportPlaylist } from "../sandbox/playlist-export.ts";
+import { exportPlaylist } from "../playlist-export.ts";
 
 const shareUrl = "https://soundiiz.com/go/import-playlist/test-link";
 const link = { platform: "SPOTIFY", songId: "song", url: "https://open.spotify.com/track/song" } as const;

@@ -73,6 +73,9 @@ removeSong(playlist: Playlist, song: Song): returns (song: Song)
 _getPlaylist(title: String): one (playlist : Playlist)
     The playlist corresponding to this title; none when it does not exist.
 
+_details(playlist: Playlist) : optional (title: String, owner: User)
+    The playlist's title and owner; none when it does not exist.
+
 _getSongs(playlist: Playlist) : many (song : Song)
 
 _getStoredSong (playlist: Playlist, id: String) : optional (song: Song)

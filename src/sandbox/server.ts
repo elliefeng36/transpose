@@ -13,7 +13,7 @@ import { buildApplicationOn } from "../build.ts";
 import { concepts } from "../concepts.ts";
 import type { Playlist } from "../concepts/Playlisting.ts";
 import { playlistEndpoints } from "./playlist-endpoints.ts";
-import { exportPlaylist } from "./playlist-export.ts";
+import { exportPlaylist } from "../playlist-export.ts";
 import { buildAccounts } from "./accounts.ts";
 import { normalizeUsername, validUsername } from "../concepts/Authenticating.ts";
 import { SESSION_SECONDS } from "../concepts/Sessioning.ts";

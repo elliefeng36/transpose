@@ -1,7 +1,11 @@
 import { conceptSet, registerConcept } from "@mit-sdg/sync-engine/assembly";
+import authenticatingSpec from "@design/concepts/Authenticating.md" with { type: "text" };
+import sessioningSpec from "@design/concepts/Sessioning.md" with { type: "text" };
+import { AuthenticatingConcept, InvalidCredentials, UsernameTaken } from "./concepts/Authenticating.ts";
+import { SessioningConcept } from "./concepts/Sessioning.ts";
 import songRegisteringSpec from "@design/concepts/SongRegistering.md" with { type: "text" };
 import playlistingSpec from "@design/concepts/Playlisting.md" with { type: "text" };
-import { BadLink, SongRegisteringConcept } from "./concepts/SongRegistering.ts";
+import { BadLink, SongRegisteringConcept, type Song } from "./concepts/SongRegistering.ts";
 import {
   PlaylistingConcept,
   PlaylistExists,
@@ -13,6 +17,14 @@ import matchingSpec from "@design/concepts/Matching.md" with { type: "text" };
 import { MatchingConcept } from "./concepts/Matching.ts";
 import playlistSharingSpec from "@design/concepts/PlaylistSharing.md" with { type: "text" };
 import { PlaylistSharingConcept, SharingDenied } from "./concepts/PlaylistSharing.ts";
+
+const authenticating = registerConcept({
+  class: AuthenticatingConcept,
+  spec: authenticatingSpec,
+  refusals: { INVALID_CREDENTIALS: InvalidCredentials, USERNAME_TAKEN: UsernameTaken },
+});
+
+const sessioning = registerConcept({ class: SessioningConcept, spec: sessioningSpec });
 
 const sharing = registerConcept({
   class: PlaylistSharingConcept,
@@ -42,10 +54,15 @@ const matching = registerConcept({
 });
 
 export const applicationConceptSet = conceptSet({
+  Authenticating: authenticating,
+  Sessioning: sessioning,
   SongRegistering: songRegistering,
   Playlisting: playlisting,
   Matching: matching,
   PlaylistSharing: sharing,
+}, {
+  // A playlist keeps a copy of each song's record; its id lets a read get the song's current one.
+  songIdOf: ({ song }: { song: Song }) => song._id,
 });
 
-export const { concepts } = applicationConceptSet;
+export const { concepts, computations } = applicationConceptSet;

@@ -11,8 +11,9 @@ export class SessioningConcept {
       if (entry.expiresAt <= now) this.sessions.delete(session);
     }
     const session = crypto.randomUUID();
-    this.sessions.set(session, { subject, expiresAt: now + SESSION_SECONDS * 1000 });
-    return { session };
+    const expiresAt = now + SESSION_SECONDS * 1000;
+    this.sessions.set(session, { subject, expiresAt });
+    return { session, expiresAt: new Date(expiresAt) };
   }
 
   end({ session }: { session: string }) {

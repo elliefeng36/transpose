@@ -14,7 +14,7 @@ From a playlist you can view, select **Spotify** or **YouTube** and click **Prep
 
 In **Playlist sharing**, create two accounts using separate browser profiles or a regular and private window. Sign in as the owner, create a playlist, and invite the other account by username. In the second window, reload and accept the invitation. The new member can add a registered song immediately. The owner can grant removal permission or revoke access. Sharing itself uses no platform API. Accounts and playlists are temporary and are cleared when the sandbox stops.
 
-It runs the application from `src/build.ts` with the real Spotify and YouTube APIs, using the keys in `.env`. The database is an in-memory MongoDB that's thrown away when the server stops, so the sandbox never touches the team's database and doesn't need Docker. The endpoints in `server.ts` belong to the sandbox only, since the app doesn't have its endpoints yet.
+It runs the application from `src/build.ts` with the real Spotify and YouTube APIs, using the keys in `.env`. The database is an in-memory MongoDB that's thrown away when the server stops, so the sandbox never touches the team's database and doesn't need Docker. The endpoints in `server.ts` and `playlist-endpoints.ts` belong to the sandbox only: they take the user from the sandbox's own sign-in, and the activity log depends on them. The app's own endpoints, which take the user from a session cookie, are in `src/compositions/Sessions.ts` and `src/compositions/Library.ts`.
 
 ## What the page shows
 

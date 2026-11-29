@@ -3,7 +3,9 @@ import { assemble } from "@mit-sdg/sync-engine/assembly";
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { afterAll, beforeAll, beforeEach, describe, it } from "bun:test";
 import { composition } from "../compositions/Transposing.ts";
+import { AuthenticatingConcept } from "../concepts/Authenticating.ts";
 import { MatchingConcept, RateLimited } from "../concepts/Matching.ts";
+import { SessioningConcept } from "../concepts/Sessioning.ts";
 import { PlaylistingConcept } from "../concepts/Playlisting.ts";
 import { PlaylistSharingConcept } from "../concepts/PlaylistSharing.ts";
 import { SongRegisteringConcept } from "../concepts/SongRegistering.ts";
@@ -61,6 +63,8 @@ function build() {
   return assemble({
     conceptSet: applicationConceptSet,
     instances: {
+      Authenticating: new AuthenticatingConcept(testDb.db),
+      Sessioning: new SessioningConcept(),
       Playlisting: new PlaylistingConcept(testDb.db),
       PlaylistSharing: new PlaylistSharingConcept(testDb.db),
       SongRegistering: new SongRegisteringConcept(
