@@ -8,10 +8,18 @@ import { correlation, SESSION_COOKIE, transposeHttpPolicy } from "./edge.ts";
 import { exportPlaylist } from "./playlist-export.ts";
 import index from "./web/index.html";
 
-const hostname = process.env["HOST"] ?? "localhost";
+const production = process.env["NODE_ENV"] === "production";
+const hostname = process.env["HOST"] ?? (production ? "0.0.0.0" : "localhost");
 const port = Number(process.env["PORT"] ?? 3000);
 // the exact origin people open the app at; requests from anywhere else are refused
-const publicOrigin = process.env["PUBLIC_ORIGIN"] ?? `http://${hostname}:${port}`;
+const localHostname = hostname === "0.0.0.0" ? "localhost" : hostname;
+const configuredOrigin = process.env["PUBLIC_ORIGIN"];
+const origin = new URL(configuredOrigin ?? `http://${localHostname}:${port}`);
+if (!["http:", "https:"].includes(origin.protocol) || origin.username || origin.password ||
+    origin.pathname !== "/" || origin.search || origin.hash) {
+  throw new Error("PUBLIC_ORIGIN must be the site's origin, with no path, query, or fragment.");
+}
+const publicOrigin = origin.origin;
 
 const application = buildApplication();
 const api = createHttpHandler({
@@ -51,7 +59,7 @@ async function exportRoute(request: Request) {
 const server = Bun.serve({
   hostname,
   port,
-  development: process.env["NODE_ENV"] !== "production",
+  development: !production,
   routes: {
     "/": index,
     "/health": async () => {

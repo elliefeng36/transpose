@@ -1,4 +1,5 @@
 # transpose
+
 Repo for our 6.104 team project Transpose
 
 ## Demos
@@ -20,15 +21,14 @@ The session lives in a `Secure`, `HttpOnly` cookie. Browsers accept `Secure` coo
 
 ## Where things are
 
-| Path | What it is |
-| --- | --- |
-| `design/concepts/`, `src/concepts/` | Concept specs and their implementations |
-| `design/compositions/`, `src/compositions/` | Reactions and endpoints. `Sessions` is signing in and out; `Library` is playlists, songs, and invites |
-| `src/edge.ts` | How the endpoints meet the browser: `/api`, the session cookie, and which errors become which HTTP statuses |
-| `src/main.ts` | The web server: the React app at `/`, the endpoints under `/api`, playlist export, and `/health` |
-| `src/web/` | The React app (`App.tsx` is the shell; `pages.tsx`, `sheets.tsx` for popups, `player.tsx` for the embedded players) |
-| `generated/wire.ts` | The typed API contract the web app's client uses. Run `bun run generate` after changing an endpoint |
-| `src/sandbox/` | A separate page for poking at song registration and matching by hand (`bun run sandbox`) |
+| Path                                        | What it is                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `design/concepts/`, `src/concepts/`         | Concept specs and their implementations                                                                             |
+| `design/compositions/`, `src/compositions/` | Reactions and endpoints. `Sessions` is signing in and out; `Library` is playlists, songs, and invites               |
+| `src/edge.ts`                               | How the endpoints meet the browser: `/api`, the session cookie, and which errors become which HTTP statuses         |
+| `src/main.ts`                               | The web server: the React app at `/`, the endpoints under `/api`, playlist export, and `/health`                    |
+| `src/web/`                                  | The React app (`App.tsx` is the shell; `pages.tsx`, `sheets.tsx` for popups, `player.tsx` for the embedded players) |
+| `generated/wire.ts`                         | The typed API contract the web app's client uses. Run `bun run generate` after changing an endpoint                 |
+| `src/sandbox/`                              | A separate page for poking at song registration and matching by hand (`bun run sandbox`)                            |
 
 `bun run check` checks the design documents against the code and type-checks everything; `bun test` runs the tests (`bun run test:memory` uses an in-memory MongoDB instead of Docker).
-
