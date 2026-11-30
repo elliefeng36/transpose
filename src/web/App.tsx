@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { call, errorCode, SIGNED_OUT_EVENT, type Song } from "./api.ts";
-import { DropCap, LoadingStaff } from "./components.tsx";
+import { DropCap, LoadingStaff, useLoadingShown } from "./components.tsx";
 import { Moon, SignOut, Sun } from "./icons.tsx";
 import type { Platform } from "./music.ts";
 import { InvitesPage, PlaylistPage, PlaylistsPage } from "./pages.tsx";
@@ -116,12 +116,13 @@ export function App() {
     return () => window.removeEventListener(SIGNED_OUT_EVENT, signedOut);
   }, []);
 
+  const opening = useLoadingShown(account === undefined);
   let content: ReactNode;
-  if (account === undefined) {
+  if (account === undefined || opening) {
     content = (
       <div className="page">
         <Navbar theme={theme} onTheme={setTheme} />
-        <LoadingStaff caption="Opening Transpose…" />
+        {opening && <LoadingStaff caption="Opening Transpose…" />}
       </div>
     );
   } else if (account === null) {
@@ -281,6 +282,7 @@ function Navbar({
           type="button"
           className="theme-toggle"
           aria-label="Dark mode"
+          data-tip="Dark mode"
           aria-pressed={theme === "dark"}
           onClick={() => onTheme("dark")}
         >
@@ -293,6 +295,7 @@ function Navbar({
           type="button"
           className="theme-toggle"
           aria-label="Light mode"
+          data-tip="Light mode"
           aria-pressed={theme === "light"}
           onClick={() => onTheme("light")}
         >

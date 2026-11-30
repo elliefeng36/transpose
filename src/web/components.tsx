@@ -1,11 +1,21 @@
 // Pieces every page shares: the staff rows, illuminated titles, popups, and the loading staff.
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Close, Plus } from "./icons.tsx";
 
 export const CLEF = "\u{1D11E}";
 
 /** A title whose first letter is an illuminated initial. */
-export function DropCap({ text, as = "h1", small = false, id }: { text: string; as?: "h1" | "h2"; small?: boolean; id?: string }) {
+export function DropCap({
+  text,
+  as = "h1",
+  small = false,
+  id,
+}: {
+  text: string;
+  as?: "h1" | "h2";
+  small?: boolean;
+  id?: string;
+}) {
   const Tag = as;
   const [first = "", ...rest] = Array.from(text);
   return (
@@ -28,9 +38,20 @@ export function StaffLines() {
 }
 
 /** The left end of a staff: lines with a treble clef, or with a note for a song. */
-export function StaffStart({ glyph = CLEF, note = false, label }: { glyph?: string; note?: boolean; label?: string }) {
+export function StaffStart({
+  glyph = CLEF,
+  note = false,
+  label,
+}: {
+  glyph?: string;
+  note?: boolean;
+  label?: string;
+}) {
   return (
-    <span className="staff__clef" aria-hidden={label === undefined ? "true" : undefined}>
+    <span
+      className="staff__clef"
+      aria-hidden={label === undefined ? "true" : undefined}
+    >
       <StaffLines />
       <span className={note ? "note" : "clef"} title={label}>
         {glyph}
@@ -40,7 +61,15 @@ export function StaffStart({ glyph = CLEF, note = false, label }: { glyph?: stri
 }
 
 /** The writing on a staff: a title on the second line and a line of detail on the fourth. */
-export function StaffBody({ title, sub, end }: { title: ReactNode; sub: ReactNode; end?: ReactNode }) {
+export function StaffBody({
+  title,
+  sub,
+  end,
+}: {
+  title: ReactNode;
+  sub: ReactNode;
+  end?: ReactNode;
+}) {
   return (
     <span className="staff__body">
       <StaffLines />
@@ -52,7 +81,13 @@ export function StaffBody({ title, sub, end }: { title: ReactNode; sub: ReactNod
 }
 
 /** "collaborators: owner, member, member", with the owner first and in bold. */
-export function Collaborators({ owner, members }: { owner: string; members: string[] }) {
+export function Collaborators({
+  owner,
+  members,
+}: {
+  owner: string;
+  members: string[];
+}) {
   return (
     <>
       collaborators: <strong title="owner">{owner}</strong>
@@ -61,13 +96,26 @@ export function Collaborators({ owner, members }: { owner: string; members: stri
   );
 }
 
-export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function AddButton({
+  label,
+  iconOnly = false,
+  onClick,
+}: {
+  label: string;
+  iconOnly?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <button type="button" className="add-button" onClick={onClick}>
+    <button
+      type="button"
+      className="add-button"
+      data-tip={iconOnly ? label : undefined}
+      onClick={onClick}
+    >
       <span className="add-button__circle">
         <Plus />
       </span>
-      {label}
+      {iconOnly ? <span className="sr">{label}</span> : label}
     </button>
   );
 }
@@ -109,7 +157,12 @@ export function Sheet({
         if (event.target === ref.current) onClose();
       }}
     >
-      <button type="button" className="icon-button sheet__close" aria-label="Close" onClick={onClose}>
+      <button
+        type="button"
+        className="icon-button sheet__close"
+        aria-label="Close"
+        onClick={onClose}
+      >
         <Close />
       </button>
       {children}
@@ -117,29 +170,99 @@ export function Sheet({
   );
 }
 
+/**
+ * loading delay to prevent assets flashing on the screen
+ */
+export function useLoadingShown(
+  loading: boolean,
+  { delay = 200, hold = 500 }: { delay?: number; hold?: number } = {},
+) {
+  const [shown, setShown] = useState(false);
+  const shownAt = useRef(0);
+  useEffect(() => {
+    if (loading === shown) return;
+    const wait = loading
+      ? delay
+      : Math.max(0, shownAt.current + hold - Date.now());
+    const timer = setTimeout(() => {
+      shownAt.current = Date.now();
+      setShown(loading);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [loading, shown, delay, hold]);
+  return shown;
+}
+
 /** The loading screen: an empty staff that fills with notes, then clears and starts again. */
-export function LoadingStaff({ caption = "Loading…", inline = false }: { caption?: string; inline?: boolean }) {
+export function LoadingStaff({
+  caption = "Loading…",
+  inline = false,
+}: {
+  caption?: string;
+  inline?: boolean;
+}) {
   const head = (cx: number, cy: number) => (
-    <ellipse cx={cx} cy={cy} rx="9.5" ry="6.8" transform={`rotate(-22 ${cx} ${cy})`} style={{ stroke: "none" }} />
+    <ellipse
+      cx={cx}
+      cy={cy}
+      rx="9.5"
+      ry="6.8"
+      transform={`rotate(-22 ${cx} ${cy})`}
+      style={{ stroke: "none" }}
+    />
   );
-  const stem = (d: string) => <path d={d} style={{ fill: "none", strokeWidth: 2 }} />;
+  const stem = (d: string) => (
+    <path d={d} style={{ fill: "none", strokeWidth: 2 }} />
+  );
   return (
     <div className={`loading${inline ? " loading--inline" : ""}`}>
       <svg viewBox="0 0 430 175" aria-hidden="true">
-        <path d="M16 50H411M16 70H411M16 90H411M16 110H411M16 130H411" style={{ fill: "none", stroke: "var(--staff)", strokeWidth: 1.5 }} />
-        <text x="20" y="130" style={{ fontFamily: "var(--music)", fontSize: 80, fill: "var(--ink)" }}>
+        <path
+          d="M16 50H411M16 70H411M16 90H411M16 110H411M16 130H411"
+          style={{ fill: "none", stroke: "var(--staff)", strokeWidth: 1.5 }}
+        />
+        <text
+          x="20"
+          y="130"
+          style={{
+            fontFamily: "var(--music)",
+            fontSize: 80,
+            fill: "var(--ink)",
+          }}
+        >
           {CLEF}
         </text>
         <g style={{ fill: "var(--ink)", stroke: "var(--ink)" }}>
           {/* sixteenths: C D F D */}
-          <g className="nt" style={{ animationName: "k1" }}>{head(110, 80)}{stem("M101.4 82V152")}</g>
-          <g className="nt" style={{ animationName: "k2" }}>{head(140, 70)}{stem("M131.4 72V152")}</g>
-          <g className="nt" style={{ animationName: "k3" }}>{head(170, 50)}{stem("M161.4 52V152")}</g>
+          <g className="nt" style={{ animationName: "k1" }}>
+            {head(110, 80)}
+            {stem("M101.4 82V152")}
+          </g>
+          <g className="nt" style={{ animationName: "k2" }}>
+            {head(140, 70)}
+            {stem("M131.4 72V152")}
+          </g>
+          <g className="nt" style={{ animationName: "k3" }}>
+            {head(170, 50)}
+            {stem("M161.4 52V152")}
+          </g>
           <g className="nt" style={{ animationName: "k4" }}>
             {head(200, 70)}
             {stem("M191.4 72V152")}
-            <rect x="100.4" y="146" width="92" height="6" style={{ stroke: "none" }} />
-            <rect x="100.4" y="136" width="92" height="6" style={{ stroke: "none" }} />
+            <rect
+              x="100.4"
+              y="146"
+              width="92"
+              height="6"
+              style={{ stroke: "none" }}
+            />
+            <rect
+              x="100.4"
+              y="136"
+              width="92"
+              height="6"
+              style={{ stroke: "none" }}
+            />
           </g>
           {/* dotted eighths: A A */}
           <g className="nt" style={{ animationName: "k5" }}>
@@ -153,7 +276,13 @@ export function LoadingStaff({ caption = "Loading…", inline = false }: { capti
             {head(306, 30)}
             {stem("M297.4 32V100")}
             <circle cx="322" cy="20" r="3" style={{ stroke: "none" }} />
-            <rect x="248.4" y="94" width="50" height="6" style={{ stroke: "none" }} />
+            <rect
+              x="248.4"
+              y="94"
+              width="50"
+              height="6"
+              style={{ stroke: "none" }}
+            />
           </g>
           {/* dotted quarter: G */}
           <g className="nt" style={{ animationName: "k7" }}>
@@ -162,7 +291,13 @@ export function LoadingStaff({ caption = "Loading…", inline = false }: { capti
             <circle cx="372" cy="40" r="3" style={{ stroke: "none" }} />
           </g>
           <path d="M400 50V130" style={{ fill: "none", strokeWidth: 1.5 }} />
-          <rect x="406" y="50" width="5" height="80" style={{ stroke: "none" }} />
+          <rect
+            x="406"
+            y="50"
+            width="5"
+            height="80"
+            style={{ stroke: "none" }}
+          />
         </g>
       </svg>
       <p role="status" className="loading__caption">

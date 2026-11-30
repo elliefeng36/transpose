@@ -327,22 +327,6 @@ button:disabled {
   margin-bottom: 6px;
 }
 
-.text-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  font-size: 15px;
-  letter-spacing: 0.2em;
-}
-
-.text-button:hover {
-  color: var(--hover);
-}
-
 .add-button {
   display: inline-flex;
   align-items: center;
@@ -533,6 +517,83 @@ button:disabled {
   font-size: 19px;
   font-style: italic;
   color: var(--muted);
+}
+
+.search {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+
+.search__pill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  overflow: hidden;
+  transition:
+    width 260ms ease,
+    box-shadow 260ms ease,
+    background-color 260ms ease;
+}
+
+.search--open .search__pill {
+  width: 320px;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  background: var(--paper);
+}
+
+.search--open .search__pill:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--hover);
+}
+
+.search__toggle {
+  flex: 0 0 44px;
+}
+
+.search__input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.search--open .search__input {
+  padding: 0 2px 0 18px;
+  opacity: 1;
+  transition-delay: 100ms;
+}
+
+.search__input:focus-visible {
+  outline: none;
+}
+
+.search__input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+@media (max-width: 600px) {
+  .search--open {
+    flex: 1 0 100%;
+    width: auto;
+  }
+
+  .search--open .search__pill {
+    position: static;
+    width: 100%;
+  }
 }
 
 /* ---- songs: swipe left to remove ---- */
@@ -1268,6 +1329,78 @@ dialog.sheet::backdrop {
   display: block;
 }
 
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]::after,
+[data-tip]::before {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+[data-tip]::after {
+  content: attr(data-tip);
+  top: calc(100% + 9px);
+  white-space: nowrap;
+  padding: 9px 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--body);
+  font-size: 15px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+[data-tip]::before {
+  content: "";
+  top: calc(100% - 4px);
+  border: 7px solid transparent;
+  border-bottom-color: var(--ink);
+}
+
+[data-tip]:hover::after,
+[data-tip]:hover::before,
+[data-tip]:focus-visible::after,
+[data-tip]:focus-visible::before {
+  opacity: 1;
+  transition-delay: 250ms;
+}
+
+.actions > [data-tip]:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.themes > [data-tip]:first-child::after {
+  left: 0;
+  transform: none;
+}
+
+.playing [data-tip]::after {
+  top: auto;
+  bottom: calc(100% + 9px);
+}
+
+.playing [data-tip]::before {
+  top: auto;
+  bottom: calc(100% - 4px);
+  border-bottom-color: transparent;
+  border-top-color: var(--ink);
+}
+
+.search--open[data-tip]::after,
+.search--open[data-tip]::before {
+  display: none;
+}
+
 .invite-text {
   margin-top: 50px;
   font-size: 20px;
@@ -1529,7 +1662,9 @@ dialog.sheet::backdrop {
     animation: none !important;
     opacity: 1;
   }
-  .song__slide {
+  .song__slide,
+  .search__pill,
+  .search__input {
     transition: none;
   }
 }

@@ -13,6 +13,7 @@ import {
   CLEF,
   DropCap,
   LoadingStaff,
+  useLoadingShown,
   Sheet,
   StaffLines,
 } from "./components.tsx";
@@ -164,7 +165,11 @@ export function NewPlaylistSheet({
           <h3 className="label" id={`${heading}-csv-label`}>
             OR IMPORT FROM CSV
           </h3>
-          <div className="playlist-import" role="group" aria-labelledby={`${heading}-csv-label`}>
+          <div
+            className="playlist-import"
+            role="group"
+            aria-labelledby={`${heading}-csv-label`}
+          >
             <p className="playlist-import__links">
               <a
                 href="https://exportify.app/"
@@ -214,7 +219,11 @@ export function NewPlaylistSheet({
                 </button>
               )}
             </div>
-            <p className="playlist-import__hint" id={`${heading}-csv-hint`} aria-live="polite">
+            <p
+              className="playlist-import__hint"
+              id={`${heading}-csv-hint`}
+              aria-live="polite"
+            >
               {csv ? csv.name : "Or drag and drop the downloaded CSV here."}
             </p>
           </div>
@@ -342,6 +351,7 @@ export function ExportSheet({
     url?: string;
     error?: string;
   }>({});
+  const preparing = useLoadingShown(state.busy !== undefined, { hold: 0 });
 
   async function prepare(platform: Platform) {
     setState({ busy: platform });
@@ -399,9 +409,7 @@ export function ExportSheet({
           ))}
         </div>
       )}
-      {state.busy !== undefined && (
-        <LoadingStaff inline caption="Preparing the export…" />
-      )}
+      {preparing && <LoadingStaff inline caption="Preparing the export…" />}
       {state.error !== undefined && (
         <p className="message message--error" role="alert">
           {state.error}
@@ -472,6 +480,7 @@ export function AddSongSheet({
   const [query, setQuery] = useState("");
   // what the loading staff says while a song is being added
   const [busy, setBusy] = useState<string | null>(null);
+  const adding = useLoadingShown(busy !== null, { hold: 0 });
   const [error, setError] = useState<string | null>(null);
   const pasted = linkPlatform(query);
   const text =
@@ -566,7 +575,7 @@ export function AddSongSheet({
       </div>
 
       {busy !== null ? (
-        <LoadingStaff inline caption={busy} />
+        adding && <LoadingStaff inline caption={busy} />
       ) : pasted !== null ? (
         <button
           type="button"
