@@ -60,7 +60,7 @@ Library.Songs.RemoveSong at /playlists/remove-song
 
 [Listing invitations](reaction:Library.Sharing.ListInvites) answers with [each invitation waiting for the account](former:Library.Sharing.Invitations): the playlist's title, who invited them, the owner, and the current members with their permissions, so the invitee can see who they would be joining.
 
-[Inviting someone](reaction:Library.Sharing.InviteMember) names them by username. A username with no account answers NO_SUCH_USER. Otherwise PlaylistSharing decides: only the owner may invite, and not someone who is already a member or already invited.
+[Inviting someone](reaction:Library.Sharing.InviteMember) names them by username. A username with no account answers NO_SUCH_USER. Otherwise PlaylistSharing decides: the owner and members may invite, and not someone who is already on the playlist or already invited.
 
 [Accepting](reaction:Library.Sharing.AcceptInvite) makes the account a member who can add songs, and the playlist joins their list. [Declining](reaction:Library.Sharing.DeclineInvite) removes the invitation. Either works only for the invitee.
 
