@@ -1,5 +1,9 @@
 # Library
 
+## Importing playlist CSVs
+
+When a signed-in user submits a new playlist with a CSV from Exportify or YouTube Playlist to CSV, the browser translates Spotify track URIs or YouTube video URLs into song links and requests [playlist creation](reaction:Library.Creating.CreatePlaylist). For each usable track link in file order, it calls [the add-link reaction](reaction:Library.Songs.AddLink). That reaction checks the session and add permission, registers or reuses the song, waits for cross-platform matching, then adds the resulting record to the new playlist. Successful additions remain if another track cannot be registered or is a duplicate. The browser reports skipped rows and stops sending requests if the session expires.
+
 The library is what a signed-in person works with: the playlists they belong to, the songs in them, and the invitations that bring people in. Every request resolves its session to an account first, and that account is the owner, adder, inviter, or member the request acts as. A missing or expired session answers NOT_SIGNED_IN and changes nothing.
 
 ## Reading
