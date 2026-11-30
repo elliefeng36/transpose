@@ -43,7 +43,7 @@ Defined in [CatalogSearching](../design/concepts/CatalogSearching.md), line 1.
 
 #### Instances
 
-- `CatalogSearching` — instance of `CatalogSearching` — [Transpose application types](../design/types.md), line 23.
+- `CatalogSearching` — instance of `CatalogSearching` — [Transpose application types](../design/types.md), line 32.
 
 ### Matching
 
@@ -182,7 +182,7 @@ Concrete types:
 
 ## Computations
 
-- `songIdOf(song: SongRegistering.Song) : String` — [Library](../design/compositions/Library.md), line 12.
+- `songIdOf(song: SongRegistering.Song) : String` — [Library](../design/compositions/Library.md), line 16.
 
 ## Formers
 
@@ -192,7 +192,7 @@ _the authored explanation; this section records the generated shape._
 ### the Spotify tracks (search) found
 
 Authored path: `Library.Songs.SpotifyResults`.
-- Covered by [Library](../design/compositions/Library.md), line 34.
+- Covered by [Library](../design/compositions/Library.md), line 38.
 
 ```former
 Former "the Spotify tracks (search) found" — inputs (search); bindings (songId, url, title, artist, album, duration); promises exactly one record — forms:
@@ -209,7 +209,7 @@ Former "the Spotify tracks (search) found" — inputs (search); bindings (songId
 ### the invitations waiting for (user)
 
 Authored path: `Library.Sharing.Invitations`.
-- Covered by [Library](../design/compositions/Library.md), line 57.
+- Covered by [Library](../design/compositions/Library.md), line 61.
 
 ```former
 Former "the invitations waiting for (user)" — inputs (user); bindings (invite, playlist, inviter, title, owner, member, canAdd, canRemove); promises exactly one record — forms:
@@ -231,7 +231,7 @@ Former "the invitations waiting for (user)" — inputs (user); bindings (invite,
 ### the page for (playlist) as (user) sees it
 
 Authored path: `Library.Reading.PlaylistPage`.
-- Covered by [Library](../design/compositions/Library.md), line 9.
+- Covered by [Library](../design/compositions/Library.md), line 13.
 
 ```former
 Former "the page for (playlist) as (user) sees it" — inputs (playlist, user); bindings (title, owner, canAdd, canRemove, member, memberAdds, memberRemoves, stored, id, song); promises at most one record — forms:
@@ -259,7 +259,7 @@ Former "the page for (playlist) as (user) sees it" — inputs (playlist, user); 
 ### the playlists (user) belongs to
 
 Authored path: `Library.Reading.Playlists`.
-- Covered by [Library](../design/compositions/Library.md), line 7.
+- Covered by [Library](../design/compositions/Library.md), line 11.
 
 ```former
 Former "the playlists (user) belongs to" — inputs (user); bindings (playlist, title, owner, member); promises exactly one record — forms:
@@ -277,7 +277,7 @@ Former "the playlists (user) belongs to" — inputs (user); bindings (playlist, 
 ### the registered songs matching (text)
 
 Authored path: `Library.Songs.SongSearch`.
-- Covered by [Library](../design/compositions/Library.md), line 32.
+- Covered by [Library](../design/compositions/Library.md), line 36.
 
 ```former
 Former "the registered songs matching (text)" — inputs (text); bindings (song, platform, title, artist); promises exactly one record — forms:
@@ -314,8 +314,9 @@ then
 ### Library.Creating.CreatePlaylist
 
 Authored path: `Library.Creating.CreatePlaylist`.
-- Covered by [Library](../design/compositions/Library.md), line 23.
-- Covered by [Library](../design/compositions/Library.md), line 26.
+- Covered by [Library](../design/compositions/Library.md), line 5.
+- Covered by [Library](../design/compositions/Library.md), line 27.
+- Covered by [Library](../design/compositions/Library.md), line 30.
 
 ```reaction
 when RequestBoundary.request (path: "/playlists/create", requestId, session, title)
@@ -328,8 +329,9 @@ then
 ### Library.Creating.CreatePlaylist#2
 
 Authored path: `Library.Creating.CreatePlaylist`.
-- Covered by [Library](../design/compositions/Library.md), line 23.
-- Covered by [Library](../design/compositions/Library.md), line 26.
+- Covered by [Library](../design/compositions/Library.md), line 5.
+- Covered by [Library](../design/compositions/Library.md), line 27.
+- Covered by [Library](../design/compositions/Library.md), line 30.
 
 ```reaction
 when Playlisting.create (owner: user, title, playlist), asked by Library.Creating.CreatePlaylist
@@ -343,8 +345,8 @@ then
 ### Library.Creating.CreatePlaylistSignedOut
 
 Authored path: `Library.Creating.CreatePlaylistSignedOut`.
-- Covered by [Library](../design/compositions/Library.md), line 23.
 - Covered by [Library](../design/compositions/Library.md), line 27.
+- Covered by [Library](../design/compositions/Library.md), line 31.
 
 ```reaction
 when RequestBoundary.request (path: "/playlists/create", requestId, session, title)
@@ -357,8 +359,8 @@ then
 ### Library.Reading.ListPlaylists:list
 
 Authored path: `Library.Reading.ListPlaylists`.
-- Covered by [Library](../design/compositions/Library.md), line 7.
-- Covered by [Library](../design/compositions/Library.md), line 17.
+- Covered by [Library](../design/compositions/Library.md), line 11.
+- Covered by [Library](../design/compositions/Library.md), line 21.
 
 ```reaction
 when RequestBoundary.request (path: "/playlists/list", requestId, session)
@@ -371,8 +373,8 @@ then
 ### Library.Reading.ListPlaylists:signed-out
 
 Authored path: `Library.Reading.ListPlaylists`.
-- Covered by [Library](../design/compositions/Library.md), line 7.
-- Covered by [Library](../design/compositions/Library.md), line 17.
+- Covered by [Library](../design/compositions/Library.md), line 11.
+- Covered by [Library](../design/compositions/Library.md), line 21.
 
 ```reaction
 when RequestBoundary.request (path: "/playlists/list", requestId, session)
@@ -385,8 +387,8 @@ then
 ### Library.Reading.ViewPlaylist:shown
 
 Authored path: `Library.Reading.ViewPlaylist`.
-- Covered by [Library](../design/compositions/Library.md), line 9.
-- Covered by [Library](../design/compositions/Library.md), line 18.
+- Covered by [Library](../design/compositions/Library.md), line 13.
+- Covered by [Library](../design/compositions/Library.md), line 22.
 
 ```reaction
 when RequestBoundary.request (path: "/playlists/view", playlist, requestId, session)
@@ -400,8 +402,8 @@ then
 ### Library.Reading.ViewPlaylist:signed-out
 
 Authored path: `Library.Reading.ViewPlaylist`.
-- Covered by [Library](../design/compositions/Library.md), line 9.
-- Covered by [Library](../design/compositions/Library.md), line 18.
+- Covered by [Library](../design/compositions/Library.md), line 13.
+- Covered by [Library](../design/compositions/Library.md), line 22.
 
 ```reaction
 when RequestBoundary.request (path: "/playlists/view", playlist, requestId, session)
@@ -414,8 +416,8 @@ then
 ### Library.Reading.ViewPlaylist:unavailable
 
 Authored path: `Library.Reading.ViewPlaylist`.
-- Covered by [Library](../design/compositions/Library.md), line 9.
-- Covered by [Library](../design/compositions/Library.md), line 18.
+- Covered by [Library](../design/compositions/Library.md), line 13.
+- Covered by [Library](../design/compositions/Library.md), line 22.
 
 ```reaction
 when RequestBoundary.request (path: "/playlists/view", playlist, requestId, session)
@@ -429,8 +431,8 @@ then
 ### Library.Sharing.AcceptInvite:accept
 
 Authored path: `Library.Sharing.AcceptInvite`.
-- Covered by [Library](../design/compositions/Library.md), line 61.
-- Covered by [Library](../design/compositions/Library.md), line 66.
+- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 70.
 
 ```reaction
 when RequestBoundary.request (invite, path: "/invites/accept", requestId, session)
@@ -443,8 +445,8 @@ then
 ### Library.Sharing.AcceptInvite:accept#2
 
 Authored path: `Library.Sharing.AcceptInvite`.
-- Covered by [Library](../design/compositions/Library.md), line 61.
-- Covered by [Library](../design/compositions/Library.md), line 66.
+- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 70.
 
 ```reaction
 when PlaylistSharing.accept (invite, user, result.invite: accepted), asked by Library.Sharing.AcceptInvite:accept
@@ -457,8 +459,8 @@ then
 ### Library.Sharing.AcceptInvite:signed-out
 
 Authored path: `Library.Sharing.AcceptInvite`.
-- Covered by [Library](../design/compositions/Library.md), line 61.
-- Covered by [Library](../design/compositions/Library.md), line 66.
+- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 70.
 
 ```reaction
 when RequestBoundary.request (invite, path: "/invites/accept", requestId, session)
@@ -471,8 +473,8 @@ then
 ### Library.Sharing.DeclineInvite:decline
 
 Authored path: `Library.Sharing.DeclineInvite`.
-- Covered by [Library](../design/compositions/Library.md), line 61.
-- Covered by [Library](../design/compositions/Library.md), line 67.
+- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 71.
 
 ```reaction
 when RequestBoundary.request (invite, path: "/invites/decline", requestId, session)
@@ -485,8 +487,8 @@ then
 ### Library.Sharing.DeclineInvite:decline#2
 
 Authored path: `Library.Sharing.DeclineInvite`.
-- Covered by [Library](../design/compositions/Library.md), line 61.
-- Covered by [Library](../design/compositions/Library.md), line 67.
+- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 71.
 
 ```reaction
 when PlaylistSharing.decline (invite, user, result.invite: declined), asked by Library.Sharing.DeclineInvite:decline
@@ -499,8 +501,8 @@ then
 ### Library.Sharing.DeclineInvite:signed-out
 
 Authored path: `Library.Sharing.DeclineInvite`.
-- Covered by [Library](../design/compositions/Library.md), line 61.
-- Covered by [Library](../design/compositions/Library.md), line 67.
+- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 71.
 
 ```reaction
 when RequestBoundary.request (invite, path: "/invites/decline", requestId, session)
@@ -513,8 +515,8 @@ then
 ### Library.Sharing.InviteMember:invite
 
 Authored path: `Library.Sharing.InviteMember`.
-- Covered by [Library](../design/compositions/Library.md), line 59.
-- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 63.
+- Covered by [Library](../design/compositions/Library.md), line 69.
 
 ```reaction
 when RequestBoundary.request (invitee, path: "/playlists/invite", playlist, requestId, session)
@@ -528,8 +530,8 @@ then
 ### Library.Sharing.InviteMember:invite#2
 
 Authored path: `Library.Sharing.InviteMember`.
-- Covered by [Library](../design/compositions/Library.md), line 59.
-- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 63.
+- Covered by [Library](../design/compositions/Library.md), line 69.
 
 ```reaction
 when PlaylistSharing.invite (invitee, inviter: user, playlist, invite), asked by Library.Sharing.InviteMember:invite
@@ -542,8 +544,8 @@ then
 ### Library.Sharing.InviteMember:signed-out
 
 Authored path: `Library.Sharing.InviteMember`.
-- Covered by [Library](../design/compositions/Library.md), line 59.
-- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 63.
+- Covered by [Library](../design/compositions/Library.md), line 69.
 
 ```reaction
 when RequestBoundary.request (invitee, path: "/playlists/invite", playlist, requestId, session)
@@ -556,8 +558,8 @@ then
 ### Library.Sharing.InviteMember:unknown
 
 Authored path: `Library.Sharing.InviteMember`.
-- Covered by [Library](../design/compositions/Library.md), line 59.
-- Covered by [Library](../design/compositions/Library.md), line 65.
+- Covered by [Library](../design/compositions/Library.md), line 63.
+- Covered by [Library](../design/compositions/Library.md), line 69.
 
 ```reaction
 when RequestBoundary.request (invitee, path: "/playlists/invite", playlist, requestId, session)
@@ -571,8 +573,8 @@ then
 ### Library.Sharing.ListInvites:list
 
 Authored path: `Library.Sharing.ListInvites`.
-- Covered by [Library](../design/compositions/Library.md), line 57.
-- Covered by [Library](../design/compositions/Library.md), line 64.
+- Covered by [Library](../design/compositions/Library.md), line 61.
+- Covered by [Library](../design/compositions/Library.md), line 68.
 
 ```reaction
 when RequestBoundary.request (path: "/invites/list", requestId, session)
@@ -585,8 +587,8 @@ then
 ### Library.Sharing.ListInvites:signed-out
 
 Authored path: `Library.Sharing.ListInvites`.
-- Covered by [Library](../design/compositions/Library.md), line 57.
-- Covered by [Library](../design/compositions/Library.md), line 64.
+- Covered by [Library](../design/compositions/Library.md), line 61.
+- Covered by [Library](../design/compositions/Library.md), line 68.
 
 ```reaction
 when RequestBoundary.request (path: "/invites/list", requestId, session)
@@ -599,8 +601,9 @@ then
 ### Library.Songs.AddLink
 
 Authored path: `Library.Songs.AddLink`.
-- Covered by [Library](../design/compositions/Library.md), line 38.
-- Covered by [Library](../design/compositions/Library.md), line 48.
+- Covered by [Library](../design/compositions/Library.md), line 5.
+- Covered by [Library](../design/compositions/Library.md), line 42.
+- Covered by [Library](../design/compositions/Library.md), line 52.
 
 ```reaction
 when RequestBoundary.request (link, path: "/playlists/add-link", playlist, requestId, session)
@@ -614,8 +617,9 @@ then
 ### Library.Songs.AddLink#2
 
 Authored path: `Library.Songs.AddLink`.
-- Covered by [Library](../design/compositions/Library.md), line 38.
-- Covered by [Library](../design/compositions/Library.md), line 48.
+- Covered by [Library](../design/compositions/Library.md), line 5.
+- Covered by [Library](../design/compositions/Library.md), line 42.
+- Covered by [Library](../design/compositions/Library.md), line 52.
 
 ```reaction
 when SongRegistering.register (link, song: id), asked by Library.Songs.AddLink
@@ -631,8 +635,9 @@ then
 ### Library.Songs.AddLink#3
 
 Authored path: `Library.Songs.AddLink`.
-- Covered by [Library](../design/compositions/Library.md), line 38.
-- Covered by [Library](../design/compositions/Library.md), line 48.
+- Covered by [Library](../design/compositions/Library.md), line 5.
+- Covered by [Library](../design/compositions/Library.md), line 42.
+- Covered by [Library](../design/compositions/Library.md), line 52.
 
 ```reaction
 when Playlisting.addSong (playlist, song, user), asked by Library.Songs.AddLink#2
@@ -646,8 +651,8 @@ then
 ### Library.Songs.AddLinkDenied
 
 Authored path: `Library.Songs.AddLinkDenied`.
-- Covered by [Library](../design/compositions/Library.md), line 38.
-- Covered by [Library](../design/compositions/Library.md), line 49.
+- Covered by [Library](../design/compositions/Library.md), line 42.
+- Covered by [Library](../design/compositions/Library.md), line 53.
 
 ```reaction
 when RequestBoundary.request (link, path: "/playlists/add-link", playlist, requestId, session)
@@ -661,8 +666,8 @@ then
 ### Library.Songs.AddLinkSignedOut
 
 Authored path: `Library.Songs.AddLinkSignedOut`.
-- Covered by [Library](../design/compositions/Library.md), line 38.
-- Covered by [Library](../design/compositions/Library.md), line 50.
+- Covered by [Library](../design/compositions/Library.md), line 42.
+- Covered by [Library](../design/compositions/Library.md), line 54.
 
 ```reaction
 when RequestBoundary.request (link, path: "/playlists/add-link", playlist, requestId, session)
@@ -675,8 +680,8 @@ then
 ### Library.Songs.AddPlatformLink:add
 
 Authored path: `Library.Songs.AddPlatformLink`.
-- Covered by [Library](../design/compositions/Library.md), line 40.
-- Covered by [Library](../design/compositions/Library.md), line 51.
+- Covered by [Library](../design/compositions/Library.md), line 44.
+- Covered by [Library](../design/compositions/Library.md), line 55.
 
 ```reaction
 when RequestBoundary.request (id, link, path: "/songs/add-link", playlist, requestId, session)
@@ -691,8 +696,8 @@ then
 ### Library.Songs.AddPlatformLink:add#2
 
 Authored path: `Library.Songs.AddPlatformLink`.
-- Covered by [Library](../design/compositions/Library.md), line 40.
-- Covered by [Library](../design/compositions/Library.md), line 51.
+- Covered by [Library](../design/compositions/Library.md), line 44.
+- Covered by [Library](../design/compositions/Library.md), line 55.
 
 ```reaction
 when SongRegistering.addLink (link, song: id, result.song: owner), asked by Library.Songs.AddPlatformLink:add
@@ -705,8 +710,8 @@ then
 ### Library.Songs.AddPlatformLink:denied
 
 Authored path: `Library.Songs.AddPlatformLink`.
-- Covered by [Library](../design/compositions/Library.md), line 40.
-- Covered by [Library](../design/compositions/Library.md), line 51.
+- Covered by [Library](../design/compositions/Library.md), line 44.
+- Covered by [Library](../design/compositions/Library.md), line 55.
 
 ```reaction
 when RequestBoundary.request (id, link, path: "/songs/add-link", playlist, requestId, session)
@@ -720,8 +725,8 @@ then
 ### Library.Songs.AddPlatformLink:missing
 
 Authored path: `Library.Songs.AddPlatformLink`.
-- Covered by [Library](../design/compositions/Library.md), line 40.
-- Covered by [Library](../design/compositions/Library.md), line 51.
+- Covered by [Library](../design/compositions/Library.md), line 44.
+- Covered by [Library](../design/compositions/Library.md), line 55.
 
 ```reaction
 when RequestBoundary.request (id, link, path: "/songs/add-link", playlist, requestId, session)
@@ -736,8 +741,8 @@ then
 ### Library.Songs.AddPlatformLink:signed-out
 
 Authored path: `Library.Songs.AddPlatformLink`.
-- Covered by [Library](../design/compositions/Library.md), line 40.
-- Covered by [Library](../design/compositions/Library.md), line 51.
+- Covered by [Library](../design/compositions/Library.md), line 44.
+- Covered by [Library](../design/compositions/Library.md), line 55.
 
 ```reaction
 when RequestBoundary.request (id, link, path: "/songs/add-link", playlist, requestId, session)
@@ -750,8 +755,8 @@ then
 ### Library.Songs.AddSong:add
 
 Authored path: `Library.Songs.AddSong`.
-- Covered by [Library](../design/compositions/Library.md), line 36.
-- Covered by [Library](../design/compositions/Library.md), line 47.
+- Covered by [Library](../design/compositions/Library.md), line 40.
+- Covered by [Library](../design/compositions/Library.md), line 51.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/add-song", playlist, requestId, session)
@@ -766,8 +771,8 @@ then
 ### Library.Songs.AddSong:add#2
 
 Authored path: `Library.Songs.AddSong`.
-- Covered by [Library](../design/compositions/Library.md), line 36.
-- Covered by [Library](../design/compositions/Library.md), line 47.
+- Covered by [Library](../design/compositions/Library.md), line 40.
+- Covered by [Library](../design/compositions/Library.md), line 51.
 
 ```reaction
 when Playlisting.addSong (playlist, song, user), asked by Library.Songs.AddSong:add
@@ -780,8 +785,8 @@ then
 ### Library.Songs.AddSong:denied
 
 Authored path: `Library.Songs.AddSong`.
-- Covered by [Library](../design/compositions/Library.md), line 36.
-- Covered by [Library](../design/compositions/Library.md), line 47.
+- Covered by [Library](../design/compositions/Library.md), line 40.
+- Covered by [Library](../design/compositions/Library.md), line 51.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/add-song", playlist, requestId, session)
@@ -795,8 +800,8 @@ then
 ### Library.Songs.AddSong:missing
 
 Authored path: `Library.Songs.AddSong`.
-- Covered by [Library](../design/compositions/Library.md), line 36.
-- Covered by [Library](../design/compositions/Library.md), line 47.
+- Covered by [Library](../design/compositions/Library.md), line 40.
+- Covered by [Library](../design/compositions/Library.md), line 51.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/add-song", playlist, requestId, session)
@@ -811,8 +816,8 @@ then
 ### Library.Songs.AddSong:signed-out
 
 Authored path: `Library.Songs.AddSong`.
-- Covered by [Library](../design/compositions/Library.md), line 36.
-- Covered by [Library](../design/compositions/Library.md), line 47.
+- Covered by [Library](../design/compositions/Library.md), line 40.
+- Covered by [Library](../design/compositions/Library.md), line 51.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/add-song", playlist, requestId, session)
@@ -825,8 +830,8 @@ then
 ### Library.Songs.RemoveSong:denied
 
 Authored path: `Library.Songs.RemoveSong`.
-- Covered by [Library](../design/compositions/Library.md), line 42.
-- Covered by [Library](../design/compositions/Library.md), line 52.
+- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 56.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/remove-song", playlist, requestId, session)
@@ -840,8 +845,8 @@ then
 ### Library.Songs.RemoveSong:missing
 
 Authored path: `Library.Songs.RemoveSong`.
-- Covered by [Library](../design/compositions/Library.md), line 42.
-- Covered by [Library](../design/compositions/Library.md), line 52.
+- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 56.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/remove-song", playlist, requestId, session)
@@ -856,8 +861,8 @@ then
 ### Library.Songs.RemoveSong:remove
 
 Authored path: `Library.Songs.RemoveSong`.
-- Covered by [Library](../design/compositions/Library.md), line 42.
-- Covered by [Library](../design/compositions/Library.md), line 52.
+- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 56.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/remove-song", playlist, requestId, session)
@@ -872,8 +877,8 @@ then
 ### Library.Songs.RemoveSong:remove#2
 
 Authored path: `Library.Songs.RemoveSong`.
-- Covered by [Library](../design/compositions/Library.md), line 42.
-- Covered by [Library](../design/compositions/Library.md), line 52.
+- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 56.
 
 ```reaction
 when Playlisting.removeSong (playlist, song), asked by Library.Songs.RemoveSong:remove
@@ -886,8 +891,8 @@ then
 ### Library.Songs.RemoveSong:signed-out
 
 Authored path: `Library.Songs.RemoveSong`.
-- Covered by [Library](../design/compositions/Library.md), line 42.
-- Covered by [Library](../design/compositions/Library.md), line 52.
+- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 56.
 
 ```reaction
 when RequestBoundary.request (id, path: "/playlists/remove-song", playlist, requestId, session)
@@ -900,8 +905,8 @@ then
 ### Library.Songs.SearchSongs:search
 
 Authored path: `Library.Songs.SearchSongs`.
-- Covered by [Library](../design/compositions/Library.md), line 32.
-- Covered by [Library](../design/compositions/Library.md), line 45.
+- Covered by [Library](../design/compositions/Library.md), line 36.
+- Covered by [Library](../design/compositions/Library.md), line 49.
 
 ```reaction
 when RequestBoundary.request (path: "/songs/search", requestId, session, text)
@@ -914,8 +919,8 @@ then
 ### Library.Songs.SearchSongs:signed-out
 
 Authored path: `Library.Songs.SearchSongs`.
-- Covered by [Library](../design/compositions/Library.md), line 32.
-- Covered by [Library](../design/compositions/Library.md), line 45.
+- Covered by [Library](../design/compositions/Library.md), line 36.
+- Covered by [Library](../design/compositions/Library.md), line 49.
 
 ```reaction
 when RequestBoundary.request (path: "/songs/search", requestId, session, text)
@@ -928,8 +933,8 @@ then
 ### Library.Songs.SearchSpotify:search
 
 Authored path: `Library.Songs.SearchSpotify`.
-- Covered by [Library](../design/compositions/Library.md), line 34.
-- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 38.
+- Covered by [Library](../design/compositions/Library.md), line 50.
 
 ```reaction
 when RequestBoundary.request (path: "/songs/search-spotify", requestId, session, text)
@@ -942,8 +947,8 @@ then
 ### Library.Songs.SearchSpotify:search#2
 
 Authored path: `Library.Songs.SearchSpotify`.
-- Covered by [Library](../design/compositions/Library.md), line 34.
-- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 38.
+- Covered by [Library](../design/compositions/Library.md), line 50.
 
 ```reaction
 when CatalogSearching.search (text, search), asked by Library.Songs.SearchSpotify:search
@@ -956,8 +961,8 @@ then
 ### Library.Songs.SearchSpotify:signed-out
 
 Authored path: `Library.Songs.SearchSpotify`.
-- Covered by [Library](../design/compositions/Library.md), line 34.
-- Covered by [Library](../design/compositions/Library.md), line 46.
+- Covered by [Library](../design/compositions/Library.md), line 38.
+- Covered by [Library](../design/compositions/Library.md), line 50.
 
 ```reaction
 when RequestBoundary.request (path: "/songs/search-spotify", requestId, session, text)

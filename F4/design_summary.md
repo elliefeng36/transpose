@@ -8,6 +8,10 @@ When someone pastes a Spotify or YouTube link, **SongRegistering** records the s
 
 Listeners can open the saved Spotify or YouTube links for an individual song. Anyone who can view a playlist can also choose Spotify or YouTube as an export destination. Transpose sends the current track list to Soundiiz, where the listener reviews the matches and finishes the transfer. Later edits to the shared playlist require a new export to appear in the destination copy.
 
+### Importing a playlist
+
+In Transpose, open **New playlist** and use **Export from Spotify** to open Exportify or **Export from public YouTube** to open YouTube Playlist to CSV. Download the playlist as CSV, then choose or drop the file in Transpose. The filename suggests a playlist name that the user can edit. On confirmation, the browser reads Spotify track URIs or YouTube video URLs, creates the playlist under the signed-in account, and calls the add-link reaction in file order. Transpose keeps successful additions and reports skipped rows.
+
 ### How the design addresses our ethical concerns
 
 * **Artists losing credit from bad matches:** automatic matching will prioritize official uploads and verified artist channels. When a match is wrong or missing, users can paste the correct link themselves through the addVersion reactions.

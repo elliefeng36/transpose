@@ -849,6 +849,42 @@ dialog.sheet::backdrop {
   margin-top: 24px;
 }
 
+.playlist-import {
+  display: grid;
+  gap: 10px;
+  margin-inline-start: 20px;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--muted);
+}
+
+.playlist-import__links,
+.playlist-import__hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.playlist-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.playlist-import__button {
+  min-height: 36px;
+  padding-inline: 14px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.playlist-import__hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.field > h3.label {
+  font-weight: normal;
+}
+
 .field__icon {
   position: absolute;
   left: 20px;
