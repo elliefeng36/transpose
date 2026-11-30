@@ -8,4 +8,8 @@
 
 ## Notes and Plans
 
-(to be filled in after meeting)
+By next week:
+
+- completely flesh out which APIs to use and all alternative workflows
+- each person has their own APIs to test
+- each person assigned a concept to finish
