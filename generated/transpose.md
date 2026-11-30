@@ -26,7 +26,7 @@ Defined in [Authenticating](../design/concepts/Authenticating.md), line 1.
 
 #### Instances
 
-- `Authenticating` — instance of `Authenticating` — [Transpose application types](../design/types.md), line 6.
+- `Authenticating` — instance of `Authenticating` — [Transpose application types](../design/types.md), line 13.
 
 ### CatalogSearching
 
@@ -60,7 +60,8 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
 
 #### Instances
 
-- `Matching` — instance of `Matching` — [Transpose application types](../design/types.md), line 17.
+- `Matching` — instance of `Matching` — [Transpose application types](../design/types.md), line 25.
+  - `Platform` is `Platform` — [Transpose application types](../design/types.md), line 26.
 
 ### PlaylistSharing
 
@@ -96,9 +97,9 @@ Defined in [PlaylistSharing](../design/concepts/PlaylistSharing.md), line 1.
 
 #### Instances
 
-- `PlaylistSharing` — instance of `PlaylistSharing` — [Transpose application types](../design/types.md), line 19.
-  - `Playlist` is `Playlisting.Playlist` — [Transpose application types](../design/types.md), line 21.
-  - `User` is `Authenticating.Account` — [Transpose application types](../design/types.md), line 20.
+- `PlaylistSharing` — instance of `PlaylistSharing` — [Transpose application types](../design/types.md), line 28.
+  - `Playlist` is `Playlisting.Playlist` — [Transpose application types](../design/types.md), line 30.
+  - `User` is `Authenticating.Account` — [Transpose application types](../design/types.md), line 29.
 
 ### Playlisting
 
@@ -126,9 +127,9 @@ Defined in [Playlisting](../design/concepts/Playlisting.md), line 1.
 
 #### Instances
 
-- `Playlisting` — instance of `Playlisting` — [Transpose application types](../design/types.md), line 13.
-  - `Song` is `SongRegistering.Song` — [Transpose application types](../design/types.md), line 15.
-  - `User` is `Authenticating.Account` — [Transpose application types](../design/types.md), line 14.
+- `Playlisting` — instance of `Playlisting` — [Transpose application types](../design/types.md), line 21.
+  - `Song` is `SongRegistering.Song` — [Transpose application types](../design/types.md), line 23.
+  - `User` is `Authenticating.Account` — [Transpose application types](../design/types.md), line 22.
 
 ### Sessioning
 
@@ -145,8 +146,8 @@ Defined in [Sessioning](../design/concepts/Sessioning.md), line 1.
 
 #### Instances
 
-- `Sessioning` — instance of `Sessioning` — [Transpose application types](../design/types.md), line 8.
-  - `User` is `Authenticating.Account` — [Transpose application types](../design/types.md), line 9.
+- `Sessioning` — instance of `Sessioning` — [Transpose application types](../design/types.md), line 15.
+  - `User` is `Authenticating.Account` — [Transpose application types](../design/types.md), line 16.
 
 ### SongRegistering
 
@@ -170,7 +171,14 @@ Defined in [SongRegistering](../design/concepts/SongRegistering.md), line 1.
 
 #### Instances
 
-- `SongRegistering` — instance of `SongRegistering` — [Transpose application types](../design/types.md), line 11.
+- `SongRegistering` — instance of `SongRegistering` — [Transpose application types](../design/types.md), line 18.
+  - `Platform` is `Platform` — [Transpose application types](../design/types.md), line 19.
+
+## Application types
+
+Concrete types:
+
+- `Platform` — [Transpose application types](../design/types.md), line 8.
 
 ## Computations
 

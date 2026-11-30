@@ -2,17 +2,17 @@
 
 ## Purpose
 
-Keep one record of every song users bring into the app, with its link on each platform, so a song is known once and can be opened on whichever platform a listener prefers.
+Keep one record of every song users bring into the app, with its known links across platforms, so a song is known once and can be opened on whichever platform a listener prefers.
 
 ## Principle
 
-A user pastes a Spotify or YouTube link. The song is registered with the title and artist the platform reports, that link, and, when the other platform has a match, a link there too. Pasting a link to the same song again, on either platform, returns the same song. A link that isn't a song link, or that points to a song the platform doesn't know, is rejected. A user can add another link to a song by hand, for a version the automatic match missed. Anyone can find a song by searching part of its title or artist, and ask for its link on a given platform. Unregistering forgets the song and its links; unregistering again does nothing.
+A user pastes a song link from a platform supported by the application. The song is registered with that link and the metadata the platform reports. Pasting a known link again or registering a recording with an already known ISRC returns the existing song. The application can look up counterparts on any number of configured platforms. A user can also attach another link by hand. Users can search by part of the title or artist and ask for a link on a specific platform. Unregistering forgets the song and its links. Repeating it has no effect.
 
 ## Types
 
 ```types
-Platform is SPOTIFY or YOUTUBE
-  Which streaming service a link points to.
+external Platform
+  An application-supplied identifier for a supported streaming service.
 ```
 
 ## State
@@ -31,7 +31,7 @@ a set of Links with
   a songId String
   a url String
   unique platform and songId
-Rule: url is the original song URL for platform and songId, built from them rather than copied from what was pasted.
+Rule: the platform adapter identifies the platform and songId from a pasted link and builds its canonical url. Track identifiers are scoped to their platform.
 Rule: default is the link the song was registered from, and platform is its platform; links are the song's other links.
 Rule: duration is the song's length in seconds, as the first platform to report one gave it.
 ```
@@ -40,7 +40,7 @@ Rule: duration is the song's length in seconds, as the first platform to report 
 
 ```actions
 register (link: String) : returns (song: Song)
-  where link is not a Spotify or YouTube song link, or names a song the platform does not know
+  where link is not a recognized song link on a supported platform, or names a song the platform does not know
   then
     refuses BAD_LINK "That isn't a link to a song we can find."
   where link is already one of a song's links
@@ -53,14 +53,14 @@ register (link: String) : returns (song: Song)
   where the song at link is new
   then
     add a new song with the link's platform, the title, artist, isrc, and duration the platform reports, and that link as its default
-    if the other platform can be searched and has a match, add a link for it to links
+    for each configured counterpart lookup that returns a valid, unclaimed link, add that link to links
     returns song
 
 addLink (song: Song, link: String) : returns (song: Song)
   where song is not in Songs
   then
     returns song
-  where link is not a Spotify or YouTube song link, or names a song the platform does not know
+  where link is not a recognized song link on a supported platform, or names a song the platform does not know
   then
     refuses BAD_LINK "That isn't a link to a song we can find."
   where link is already one of some song's links

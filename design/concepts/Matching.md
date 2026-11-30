@@ -6,13 +6,13 @@ Find a song's counterpart on another platform from its title and artist, remembe
 
 ## Principle
 
-Someone asks for "Mr. Brightside" by The Killers on YouTube. The platform is searched, and the match keeps the videos it found, best first, with the best one as its link. Asking again for the same title and artist on YouTube returns the same match without searching. If someone says that video is the wrong one, the match moves on to the next video the search found, without searching again, and never gives the rejected video for that title and artist again; once every video it found has been rejected, the match has no link. When the platform has nothing that fits, the match is still kept, with no link, so later asks also skip the search. When the search fails once, for example because the network dropped, the match has no link and the next ask searches again. When the platform says its quota is used up, Matching stops calling that platform until the time the platform gives for the reset; every ask until then gets a match with no link and costs nothing, and the first ask after the reset searches again.
+A caller supplies a target platform, title, and artist. The target platform's search returns ranked candidates, and the first candidate becomes the answer. Repeating a completed search for the same platform, title, and artist reuses the result, including when there were no candidates. Rejecting a candidate selects the next one without another search. A transient failure can be retried. A quota pause applies only to the platform that reported it and lasts until its reset time.
 
 ## Types
 
 ```types
-Platform is SPOTIFY or YOUTUBE
-  Which streaming service to search.
+external Platform
+  An application-supplied identifier for a streaming service with a search adapter.
 ```
 
 ## State
@@ -29,7 +29,7 @@ a set of Unsettled Matches
 a set of Pauses with
   a unique platform Platform
   an until DateTime
-Rule: candidates are the ids of the songs the platform search found, best first; rejected are the ones someone said are the wrong song.
+Rule: candidates and rejected identifiers are scoped to the match platform. The platform adapter supplies candidates in ranked order and builds their canonical URLs.
 Rule: songId is the first candidate that isn't rejected. A match has none when its search found nothing or failed, or when every candidate was rejected.
 Rule: a match is unsettled only when its search failed, so the next find for the same platform, title, and artist searches again.
 ```
