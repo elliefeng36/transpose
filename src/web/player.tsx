@@ -1,9 +1,29 @@
-// The now-playing row: an embedded YouTube or Spotify player with the playlist's controls.
-// Playback stays on the original platform; the embeds' APIs report progress and take commands.
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { Song } from "./api.ts";
-import { LinkIcon, Next, Pause, Play, Previous, Repeat, Shuffle, Swap } from "./icons.tsx";
-import { formatLength, otherPlatform, platformName, songIdOn, type Platform } from "./music.ts";
+import {
+  Close,
+  LinkIcon,
+  Next,
+  Pause,
+  Play,
+  Previous,
+  Repeat,
+  Shuffle,
+  Swap,
+} from "./icons.tsx";
+import {
+  formatLength,
+  otherPlatform,
+  platformName,
+  songIdOn,
+  type Platform,
+} from "./music.ts";
 
 type Controls = { toggle(): void; seek(seconds: number): void };
 
@@ -21,7 +41,11 @@ type Win = Window & Record<string, any>;
 let youtubeApi: Promise<any> | null = null;
 let spotifyApi: Promise<any> | null = null;
 
-function loadScript(src: string, ready: string, value: (win: Win, arg: unknown) => unknown) {
+function loadScript(
+  src: string,
+  ready: string,
+  value: (win: Win, arg: unknown) => unknown,
+) {
   return new Promise<any>((resolve) => {
     const win = window as Win;
     const before = win[ready];
@@ -37,12 +61,20 @@ function loadScript(src: string, ready: string, value: (win: Win, arg: unknown) 
 }
 
 function loadYoutube() {
-  youtubeApi ??= loadScript("https://www.youtube.com/iframe_api", "onYouTubeIframeAPIReady", (win) => win["YT"]);
+  youtubeApi ??= loadScript(
+    "https://www.youtube.com/iframe_api",
+    "onYouTubeIframeAPIReady",
+    (win) => win["YT"],
+  );
   return youtubeApi;
 }
 
 function loadSpotify() {
-  spotifyApi ??= loadScript("https://open.spotify.com/embed/iframe-api/v1", "onSpotifyIframeApiReady", (_win, api) => api);
+  spotifyApi ??= loadScript(
+    "https://open.spotify.com/embed/iframe-api/v1",
+    "onSpotifyIframeApiReady",
+    (_win, api) => api,
+  );
   return spotifyApi;
 }
 
@@ -53,7 +85,13 @@ function useLatest<T>(value: T) {
   return ref;
 }
 
-function YoutubeEmbed({ id, onPlaying, onProgress, onEnded, controls }: EmbedProps) {
+function YoutubeEmbed({
+  id,
+  onPlaying,
+  onProgress,
+  onEnded,
+  controls,
+}: EmbedProps) {
   const host = useRef<HTMLDivElement>(null);
   const playing = useLatest(onPlaying);
   const progress = useLatest(onProgress);
@@ -75,7 +113,12 @@ function YoutubeEmbed({ id, onPlaying, onProgress, onEnded, controls }: EmbedPro
         videoId: id,
         width: "100%",
         height: "100%",
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, origin: location.origin },
+        playerVars: {
+          autoplay: 1,
+          playsinline: 1,
+          rel: 0,
+          origin: location.origin,
+        },
         events: {
           onStateChange: (event: { data: number }) => {
             if (event.data === 1) playing.current(true);
@@ -109,7 +152,13 @@ function YoutubeEmbed({ id, onPlaying, onProgress, onEnded, controls }: EmbedPro
   return <div ref={host} className="playing__embed" />;
 }
 
-function SpotifyEmbed({ id, onPlaying, onProgress, onEnded, controls }: EmbedProps) {
+function SpotifyEmbed({
+  id,
+  onPlaying,
+  onProgress,
+  onEnded,
+  controls,
+}: EmbedProps) {
   const host = useRef<HTMLDivElement>(null);
   const playing = useLatest(onPlaying);
   const progress = useLatest(onProgress);
@@ -122,30 +171,39 @@ function SpotifyEmbed({ id, onPlaying, onProgress, onEnded, controls }: EmbedPro
       if (cancelled || host.current === null) return;
       const mount = document.createElement("div");
       host.current.replaceChildren(mount);
-      api.createController(mount, { uri: `spotify:track:${id}`, width: "100%", height: 152 }, (made: any) => {
-        if (cancelled) {
-          made.destroy?.();
-          return;
-        }
-        controller = made;
-        let finished = false;
-        made.addListener("ready", () => made.play?.());
-        made.addListener("playback_update", (event: { data: { isPaused: boolean; position: number; duration: number } }) => {
-          const { isPaused, position, duration } = event.data;
-          playing.current(!isPaused);
-          progress.current(position / 1000, duration / 1000);
-          // the embed has no "ended" event; a position at the very end means the track finished
-          if (duration > 0 && position < duration - 2000) finished = false;
-          if (!finished && duration > 0 && position >= duration - 800) {
-            finished = true;
-            ended.current();
+      api.createController(
+        mount,
+        { uri: `spotify:track:${id}`, width: "100%", height: 152 },
+        (made: any) => {
+          if (cancelled) {
+            made.destroy?.();
+            return;
           }
-        });
-        controls.current = {
-          toggle: () => made.togglePlay(),
-          seek: (seconds) => made.seek(seconds),
-        };
-      });
+          controller = made;
+          let finished = false;
+          made.addListener("ready", () => made.play?.());
+          made.addListener(
+            "playback_update",
+            (event: {
+              data: { isPaused: boolean; position: number; duration: number };
+            }) => {
+              const { isPaused, position, duration } = event.data;
+              playing.current(!isPaused);
+              progress.current(position / 1000, duration / 1000);
+              // the embed has no "ended" event; a position at the very end means the track finished
+              if (duration > 0 && position < duration - 2000) finished = false;
+              if (!finished && duration > 0 && position >= duration - 800) {
+                finished = true;
+                ended.current();
+              }
+            },
+          );
+          controls.current = {
+            toggle: () => made.togglePlay(),
+            seek: (seconds) => made.seek(seconds),
+          };
+        },
+      );
     });
     return () => {
       cancelled = true;
@@ -161,7 +219,15 @@ function SpotifyEmbed({ id, onPlaying, onProgress, onEnded, controls }: EmbedPro
  * A timeline under the song, drawn like a staff line: drag or click to jump, or use the arrow
  * keys. It works the same for both players, including the small Spotify one.
  */
-function Timeline({ position, duration, onSeek }: { position: number; duration: number; onSeek: (seconds: number) => void }) {
+function Timeline({
+  position,
+  duration,
+  onSeek,
+}: {
+  position: number;
+  duration: number;
+  onSeek: (seconds: number) => void;
+}) {
   // while someone drags, show where they are rather than where the player is
   const [dragging, setDragging] = useState<number | null>(null);
   const shown = Math.min(dragging ?? position, duration || 0);
@@ -198,14 +264,34 @@ function Timeline({ position, duration, onSeek }: { position: number; duration: 
   );
 }
 
+function useDockHeight(dock: { current: HTMLElement | null }) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const section = dock.current;
+    if (section === null) return;
+    const measure = () =>
+      root.style.setProperty("--dock", `${section.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--dock");
+    };
+  }, [dock]);
+}
+
 export function NowPlaying({
   song,
+  playlist,
+  title,
   platform,
   preferred,
   onSwitch,
   onEnded,
   onPrevious,
   onNext,
+  onStop,
   shuffle,
   onShuffle,
   repeat,
@@ -213,6 +299,8 @@ export function NowPlaying({
   onAddLink,
 }: {
   song: Song;
+  playlist: string;
+  title: string;
   /** the platform it plays on: the preferred one, unless the song has no link there */
   platform: Platform;
   preferred: Platform;
@@ -220,6 +308,7 @@ export function NowPlaying({
   onEnded: () => void;
   onPrevious: () => void;
   onNext: () => void;
+  onStop: () => void;
   shuffle: boolean;
   onShuffle: () => void;
   repeat: boolean;
@@ -235,35 +324,53 @@ export function NowPlaying({
   const canSwitch = songIdOn(song, other) !== undefined;
   const Embed = platform === "YOUTUBE" ? YoutubeEmbed : SpotifyEmbed;
   const length = formatLength(song.duration);
-  const row = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    row.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [song._id]);
+  const dock = useRef<HTMLElement>(null);
+  useDockHeight(dock);
 
   // a new song or player starts from the top
   useEffect(() => setProgress({ position: 0, duration: 0 }), [platform, id]);
 
   return (
-    <section ref={row} className="playing" aria-label={`Now playing: ${song.title}`}>
-      <Embed
-        key={`${platform}:${id}`}
-        id={id}
-        onPlaying={setIsPlaying}
-        onProgress={(position, duration) => setProgress({ position, duration })}
-        onEnded={onEnded}
-        controls={controls}
-      />
-      <div className="playing__info">
-        <p className="playing__label">NOW PLAYING</p>
-        <h2 className="playing__title">{song.title}</h2>
-        <p className="playing__artist">
-          {song.artist}
-          {length && ` · ${length}`}
-        </p>
-        {platform !== preferred && (
-          <p className="playing__note">Not on {platformName(preferred)} yet, so this plays on {platformName(platform)}.</p>
-        )}
+    <section
+      ref={dock}
+      className={`playing${platform === "SPOTIFY" ? " playing--spotify" : ""}`}
+      aria-label={`Now playing: ${song.title}`}
+    >
+      <div className="playing__inner">
+        <Embed
+          key={`${platform}:${id}`}
+          id={id}
+          onPlaying={setIsPlaying}
+          onProgress={(position, duration) =>
+            setProgress({ position, duration })
+          }
+          onEnded={onEnded}
+          controls={controls}
+        />
+        <div className="playing__info">
+          <p className="playing__label">
+            NOW PLAYING
+            <span aria-hidden="true"> · </span>
+            <a
+              className="playing__from"
+              href={`#/playlist/${encodeURIComponent(playlist)}`}
+            >
+              <span className="sr">from </span>
+              {title}
+            </a>
+          </p>
+          <h2 className="playing__title">{song.title}</h2>
+          <p className="playing__artist">
+            {song.artist}
+            {length && ` · ${length}`}
+          </p>
+          {platform !== preferred && (
+            <p className="playing__note">
+              Not on {platformName(preferred)} yet, so this plays on{" "}
+              {platformName(platform)}.
+            </p>
+          )}
+        </div>
         <Timeline
           position={progress.position}
           duration={progress.duration || song.duration || 0}
@@ -273,10 +380,21 @@ export function NowPlaying({
           }}
         />
         <div className="controls">
-          <button type="button" className="icon-button" aria-label="Shuffle" aria-pressed={shuffle} onClick={onShuffle}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Shuffle"
+            aria-pressed={shuffle}
+            onClick={onShuffle}
+          >
             <Shuffle />
           </button>
-          <button type="button" className="icon-button" aria-label="Previous song" onClick={onPrevious}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Previous song"
+            onClick={onPrevious}
+          >
             <Previous />
           </button>
           <button
@@ -287,21 +405,40 @@ export function NowPlaying({
           >
             {isPlaying ? <Pause /> : <Play />}
           </button>
-          <button type="button" className="icon-button" aria-label="Next song" onClick={onNext}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Next song"
+            onClick={onNext}
+          >
             <Next />
           </button>
-          <button type="button" className="icon-button" aria-label="Repeat the playlist" aria-pressed={repeat} onClick={onRepeat}>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Repeat the playlist"
+            aria-pressed={repeat}
+            onClick={onRepeat}
+          >
             <Repeat />
           </button>
           <span className="controls__gap" aria-hidden="true" />
           {canSwitch ? (
-            <button type="button" className="pill-button" onClick={() => onSwitch(other)}>
+            <button
+              type="button"
+              className="pill-button"
+              onClick={() => onSwitch(other)}
+            >
               <Swap />
               SWITCH TO {platformName(other).toUpperCase()}
             </button>
           ) : (
             onAddLink !== undefined && (
-              <button type="button" className="pill-button" onClick={() => onAddLink(other)}>
+              <button
+                type="button"
+                className="pill-button"
+                onClick={() => onAddLink(other)}
+              >
                 <LinkIcon />
                 ADD {platformName(other).toUpperCase()} LINK
               </button>
@@ -309,6 +446,14 @@ export function NowPlaying({
           )}
         </div>
       </div>
+      <button
+        type="button"
+        className="icon-button playing__close"
+        aria-label="Stop playing"
+        onClick={onStop}
+      >
+        <Close />
+      </button>
     </section>
   );
 }

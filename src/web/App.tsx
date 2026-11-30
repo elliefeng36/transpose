@@ -1,10 +1,19 @@
-// The app shell: who is signed in, which page is open, the theme, and the navbar.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { call, errorCode, SIGNED_OUT_EVENT } from "./api.ts";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { call, errorCode, SIGNED_OUT_EVENT, type Song } from "./api.ts";
 import { DropCap, LoadingStaff } from "./components.tsx";
 import { Moon, SignOut, Sun } from "./icons.tsx";
 import type { Platform } from "./music.ts";
 import { InvitesPage, PlaylistPage, PlaylistsPage } from "./pages.tsx";
+import { usePlayback } from "./playback.ts";
+import { NowPlaying } from "./player.tsx";
+import { AddPlatformLinkSheet } from "./sheets.tsx";
 import { NotifyContext } from "./shell.ts";
 
 // ---- small shared state ----
@@ -28,7 +37,9 @@ function writeStored(key: string, value: string) {
 type Theme = "light" | "dark";
 
 function useTheme(): [Theme, (theme: Theme) => void] {
-  const [theme, setTheme] = useState<Theme>(document.documentElement.dataset["theme"] === "dark" ? "dark" : "light");
+  const [theme, setTheme] = useState<Theme>(
+    document.documentElement.dataset["theme"] === "dark" ? "dark" : "light",
+  );
   const choose = useCallback((next: Theme) => {
     document.documentElement.dataset["theme"] = next;
     writeStored("transpose.theme", next);
@@ -38,9 +49,13 @@ function useTheme(): [Theme, (theme: Theme) => void] {
 }
 
 /** Which player songs open in, remembered per account in this browser. */
-function useDefaultPlayer(account: string): [Platform, (platform: Platform) => void] {
+function useDefaultPlayer(
+  account: string,
+): [Platform, (platform: Platform) => void] {
   const key = `transpose.player.${account}`;
-  const [player, setPlayer] = useState<Platform>(readStored(key) === "SPOTIFY" ? "SPOTIFY" : "YOUTUBE");
+  const [player, setPlayer] = useState<Platform>(
+    readStored(key) === "SPOTIFY" ? "SPOTIFY" : "YOUTUBE",
+  );
   const choose = useCallback(
     (next: Platform) => {
       writeStored(key, next);
@@ -51,12 +66,16 @@ function useDefaultPlayer(account: string): [Platform, (platform: Platform) => v
   return [player, choose];
 }
 
-type Route = { page: "playlists" } | { page: "invites" } | { page: "playlist"; id: string };
+type Route =
+  | { page: "playlists" }
+  | { page: "invites" }
+  | { page: "playlist"; id: string };
 
 function parseRoute(hash: string): Route {
   const [, page, id] = hash.replace(/^#/, "").split("/");
   if (page === "invites") return { page: "invites" };
-  if (page === "playlist" && id) return { page: "playlist", id: decodeURIComponent(id) };
+  if (page === "playlist" && id)
+    return { page: "playlist", id: decodeURIComponent(id) };
   return { page: "playlists" };
 }
 
@@ -106,9 +125,19 @@ export function App() {
       </div>
     );
   } else if (account === null) {
-    content = <AuthPage theme={theme} onTheme={setTheme} onSignedIn={setAccount} />;
+    content = (
+      <AuthPage theme={theme} onTheme={setTheme} onSignedIn={setAccount} />
+    );
   } else {
-    content = <Library key={account} account={account} theme={theme} onTheme={setTheme} onSignedOut={() => setAccount(null)} />;
+    content = (
+      <Library
+        key={account}
+        account={account}
+        theme={theme}
+        onTheme={setTheme}
+        onSignedOut={() => setAccount(null)}
+      />
+    );
   }
 
   return (
@@ -136,7 +165,13 @@ function Library({
 }) {
   const route = useRoute();
   const [player, setPlayer] = useDefaultPlayer(account);
+  const playback = usePlayback(player);
   const [inviteCount, setInviteCount] = useState(0);
+  const [linking, setLinking] = useState<{
+    playlist: string;
+    song: Song;
+    platform: Platform;
+  } | null>(null);
 
   const refreshInvites = useCallback(() => {
     call("/invites/list", {})
@@ -150,6 +185,7 @@ function Library({
     onSignedOut();
   }
 
+  const { current } = playback;
   return (
     <div className="page">
       <Navbar
@@ -157,13 +193,63 @@ function Library({
         onTheme={onTheme}
         current={route.page === "invites" ? "invites" : "playlists"}
         inviteCount={inviteCount}
-        account={{ name: account, player, onPlayer: setPlayer, onSignOut: signOut }}
+        account={{
+          name: account,
+          player,
+          onPlayer: setPlayer,
+          onSignOut: signOut,
+        }}
       />
       <main className="main">
         {route.page === "playlists" && <PlaylistsPage />}
         {route.page === "invites" && <InvitesPage onChanged={refreshInvites} />}
-        {route.page === "playlist" && <PlaylistPage key={route.id} id={route.id} account={account} defaultPlayer={player} />}
+        {route.page === "playlist" && (
+          <PlaylistPage
+            key={route.id}
+            id={route.id}
+            account={account}
+            defaultPlayer={player}
+            playback={playback}
+          />
+        )}
       </main>
+      {current !== null && (
+        <NowPlaying
+          song={current.song}
+          playlist={current.queue.playlist}
+          title={current.queue.title}
+          platform={current.platform}
+          preferred={current.preferred}
+          onSwitch={playback.setOverride}
+          onEnded={() => playback.step(1, true)}
+          onPrevious={() => playback.step(-1)}
+          onNext={() => playback.step(1)}
+          onStop={playback.stop}
+          shuffle={playback.shuffle}
+          onShuffle={playback.toggleShuffle}
+          repeat={playback.repeat}
+          onRepeat={playback.toggleRepeat}
+          onAddLink={
+            current.queue.canAdd
+              ? (platform) =>
+                  setLinking({
+                    playlist: current.queue.playlist,
+                    song: current.song,
+                    platform,
+                  })
+              : undefined
+          }
+        />
+      )}
+      {linking !== null && (
+        <AddPlatformLinkSheet
+          playlist={linking.playlist}
+          song={linking.song}
+          platform={linking.platform}
+          onClose={() => setLinking(null)}
+          onAdded={() => playback.refresh(linking.playlist)}
+        />
+      )}
     </div>
   );
 }
@@ -181,18 +267,35 @@ function Navbar({
   onTheme: (theme: Theme) => void;
   current?: "playlists" | "invites";
   inviteCount?: number;
-  account?: { name: string; player: Platform; onPlayer: (platform: Platform) => void; onSignOut: () => void };
+  account?: {
+    name: string;
+    player: Platform;
+    onPlayer: (platform: Platform) => void;
+    onSignOut: () => void;
+  };
 }) {
   return (
     <header className="navbar">
       <div className="themes" role="group" aria-label="Color theme">
-        <button type="button" className="theme-toggle" aria-label="Dark mode" aria-pressed={theme === "dark"} onClick={() => onTheme("dark")}>
+        <button
+          type="button"
+          className="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed={theme === "dark"}
+          onClick={() => onTheme("dark")}
+        >
           <Moon />
         </button>
         <span aria-hidden="true" style={{ fontSize: 26, padding: "0 3px" }}>
           /
         </span>
-        <button type="button" className="theme-toggle" aria-label="Light mode" aria-pressed={theme === "light"} onClick={() => onTheme("light")}>
+        <button
+          type="button"
+          className="theme-toggle"
+          aria-label="Light mode"
+          aria-pressed={theme === "light"}
+          onClick={() => onTheme("light")}
+        >
           <Sun />
         </button>
       </div>
@@ -202,10 +305,18 @@ function Navbar({
         </a>
         {current !== undefined && (
           <nav className="navbar__links" aria-label="Main">
-            <a className="navlink" href="#/" aria-current={current === "playlists" ? "page" : undefined}>
+            <a
+              className="navlink"
+              href="#/"
+              aria-current={current === "playlists" ? "page" : undefined}
+            >
               MY PLAYLISTS
             </a>
-            <a className="navlink" href="#/invites" aria-current={current === "invites" ? "page" : undefined}>
+            <a
+              className="navlink"
+              href="#/invites"
+              aria-current={current === "invites" ? "page" : undefined}
+            >
               INVITES
               {inviteCount > 0 && (
                 <span className="badge">
@@ -272,7 +383,11 @@ function AccountMenu({
         <span className="sr">, settings</span>
       </button>
       {open && (
-        <section id="settings" className="settings" aria-labelledby="settings-title">
+        <section
+          id="settings"
+          className="settings"
+          aria-labelledby="settings-title"
+        >
           <DropCap as="h2" small text="Settings" id="settings-title" />
           <p className="subtitle" style={{ marginTop: 8, fontSize: 16 }}>
             Signed in as <strong>{name}</strong>
@@ -295,7 +410,8 @@ function AccountMenu({
               ))}
             </div>
             <p className="settings__help">
-              Songs play here by default. The switch on the now-playing row changes the player until you leave the playlist.
+              Songs play here by default. The switch on the player changes it
+              until you play another playlist.
             </p>
           </fieldset>
           <div className="settings__footer">
@@ -365,7 +481,9 @@ function AuthPage({
       <Navbar theme={theme} onTheme={onTheme} />
       <main className="auth">
         <DropCap text={registering ? "Create an account" : "Sign in"} />
-        <p className="subtitle subtitle--italic">Shared playlists that play on Spotify and YouTube alike.</p>
+        <p className="subtitle subtitle--italic">
+          Shared playlists that play on Spotify and YouTube alike.
+        </p>
         <form onSubmit={submit} noValidate>
           <div className="field">
             <label className="label" htmlFor="username">
@@ -402,7 +520,11 @@ function AuthPage({
             </p>
           )}
           <div className="sheet__buttons">
-            <button type="submit" className="pill-button pill-button--primary" disabled={busy}>
+            <button
+              type="submit"
+              className="pill-button pill-button--primary"
+              disabled={busy}
+            >
               {registering ? "CREATE ACCOUNT" : "SIGN IN"}
             </button>
           </div>

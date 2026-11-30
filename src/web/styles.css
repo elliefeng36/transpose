@@ -41,6 +41,7 @@
 
 html {
   background: var(--paper);
+  scroll-padding: 24px 0 calc(24px + var(--dock, 0px));
 }
 
 body {
@@ -108,7 +109,7 @@ button:disabled {
 
 .page {
   min-height: 100vh;
-  padding: 0 clamp(16px, 4vw, 64px) 80px;
+  padding: 0 clamp(16px, 4vw, 64px) calc(80px + var(--dock, 0px));
 }
 
 .main {
@@ -542,6 +543,17 @@ button:disabled {
   touch-action: pan-y;
 }
 
+.staff--playing .staff__title,
+.staff--playing .note {
+  color: var(--hover);
+}
+
+.staff__playing {
+  font-size: 13px;
+  letter-spacing: 0.2em;
+  color: var(--hover);
+}
+
 .song__remove {
   position: absolute;
   top: 0;
@@ -602,20 +614,33 @@ button:disabled {
 /* ---- now playing ---- */
 
 .playing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 20px 28px;
-  padding: 20px;
-  border: solid var(--staff);
-  border-width: 1.5px 1.5px 1.5px 0;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  padding: 14px clamp(16px, 4vw, 64px) 16px;
+  border-top: 1.5px solid var(--staff);
   background: var(--surface);
+  box-shadow: 0 -12px 30px var(--shadow);
 }
 
-/* 480 wide is where YouTube shows its full control bar, with the timeline and times */
+.playing__inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "embed info"
+    "embed seek"
+    "embed controls";
+  align-items: center;
+  column-gap: 24px;
+}
+
 .playing__embed {
-  flex: 0 1 480px;
-  min-width: 0;
+  grid-area: embed;
+  width: 240px;
   aspect-ratio: 16 / 9;
   background: #0a3c85;
   border: 1.5px solid var(--ink);
@@ -623,8 +648,9 @@ button:disabled {
 }
 
 .playing__embed--spotify {
+  width: 320px;
   aspect-ratio: auto;
-  height: 152px;
+  height: 80px;
   border: 0;
   background: transparent;
   border-radius: 12px;
@@ -639,40 +665,89 @@ button:disabled {
 }
 
 .playing__info {
-  flex: 1 1 320px;
+  grid-area: info;
   min-width: 0;
+  padding-right: 44px;
 }
 
 .playing__label {
   font-size: 13px;
   letter-spacing: 0.22em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playing__from {
+  letter-spacing: normal;
+  font-style: italic;
+  text-decoration: none;
+}
+
+.playing__from:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .playing__title {
-  margin-top: 6px;
+  margin-top: 4px;
   font-family: var(--head);
-  font-size: 32px;
+  font-size: 24px;
   font-weight: 500;
   line-height: 1.1;
 }
 
 .playing__artist {
-  margin-top: 4px;
-  font-size: 18px;
+  margin-top: 2px;
+  font-size: 16px;
   font-style: italic;
 }
 
 .playing__note {
-  margin-top: 6px;
-  font-size: 15px;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.playing__close {
+  position: absolute;
+  top: 8px;
+  right: clamp(8px, 2vw, 32px);
+}
+
+@media (max-width: 600px) {
+  .playing__inner {
+    grid-template-areas:
+      "embed info"
+      "seek seek"
+      "controls controls";
+    column-gap: 14px;
+  }
+
+  .playing__embed {
+    width: 144px;
+  }
+
+  .playing--spotify .playing__inner {
+    grid-template-areas:
+      "embed embed"
+      "info info"
+      "seek seek"
+      "controls controls";
+  }
+
+  .playing__embed--spotify {
+    width: 100%;
+    margin-bottom: 8px;
+  }
 }
 
 /* the timeline, drawn as a staff line with the played part inked in */
 .seek {
+  grid-area: seek;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
@@ -729,11 +804,12 @@ button:disabled {
 }
 
 .controls {
+  grid-area: controls;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 4px;
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .icon-button {
@@ -1219,7 +1295,7 @@ dialog.sheet::backdrop {
   position: absolute;
   right: 0;
   top: calc(100% + 14px);
-  z-index: 20;
+  z-index: 40;
   width: min(400px, calc(100vw - 32px));
   padding: 30px 28px 26px;
   border: 1.5px solid var(--ink);
@@ -1328,13 +1404,125 @@ dialog.sheet::backdrop {
   animation-timing-function: ease-out;
 }
 
-@keyframes k1 { 0%, 5% { opacity: 0; transform: translateY(-10px); } 9%, 86% { opacity: 1; transform: none; } 93%, 100% { opacity: 0; transform: none; } }
-@keyframes k2 { 0%, 13% { opacity: 0; transform: translateY(-10px); } 17%, 86% { opacity: 1; transform: none; } 93%, 100% { opacity: 0; transform: none; } }
-@keyframes k3 { 0%, 21% { opacity: 0; transform: translateY(-10px); } 25%, 86% { opacity: 1; transform: none; } 93%, 100% { opacity: 0; transform: none; } }
-@keyframes k4 { 0%, 29% { opacity: 0; transform: translateY(-10px); } 33%, 86% { opacity: 1; transform: none; } 93%, 100% { opacity: 0; transform: none; } }
-@keyframes k5 { 0%, 42% { opacity: 0; transform: translateY(-10px); } 46%, 86% { opacity: 1; transform: none; } 93%, 100% { opacity: 0; transform: none; } }
-@keyframes k6 { 0%, 53% { opacity: 0; transform: translateY(-10px); } 57%, 86% { opacity: 1; transform: none; } 93%, 100% { opacity: 0; transform: none; } }
-@keyframes k7 { 0%, 65% { opacity: 0; transform: translateY(-10px); } 69%, 86% { opacity: 1; transform: none; } 93%, 100% { opacity: 0; transform: none; } }
+@keyframes k1 {
+  0%,
+  5% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  9%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes k2 {
+  0%,
+  13% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  17%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes k3 {
+  0%,
+  21% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  25%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes k4 {
+  0%,
+  29% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  33%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes k5 {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  46%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes k6 {
+  0%,
+  53% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  57%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes k7 {
+  0%,
+  65% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  69%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  93%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .nt {
@@ -1379,7 +1567,7 @@ dialog.sheet::backdrop {
 .status {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(24px + var(--dock, 0px));
   transform: translateX(-50%);
   z-index: 50;
   max-width: calc(100% - 32px);

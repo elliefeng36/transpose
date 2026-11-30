@@ -16,7 +16,8 @@ export function noteFor(seconds: number | undefined) {
   if (seconds === undefined) return NOTES[2];
   let best: (typeof NOTES)[number] = NOTES[0];
   for (const note of NOTES) {
-    if (Math.abs(note.seconds - seconds) < Math.abs(best.seconds - seconds)) best = note;
+    if (Math.abs(note.seconds - seconds) < Math.abs(best.seconds - seconds))
+      best = note;
   }
   return best;
 }
@@ -30,12 +31,16 @@ export function totalLength(songs: Song[]) {
   const seconds = songs.reduce((sum, song) => sum + (song.duration ?? 0), 0);
   if (seconds === 0) return "";
   const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
+  return minutes < 60
+    ? `${minutes} min`
+    : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
 }
 
 /** The song's id on a platform: its default link if that's the platform, else its first other link there. */
 export function songIdOn(song: Song, platform: Platform) {
-  return [song.default, ...song.links].find((link) => link.platform === platform)?.songId;
+  return [song.default, ...song.links].find(
+    (link) => link.platform === platform,
+  )?.songId;
 }
 
 export function otherPlatform(platform: Platform): Platform {
@@ -49,7 +54,14 @@ export function platformName(platform: Platform) {
 /** A pasted Spotify or YouTube link, as opposed to search text. */
 export function linkPlatform(text: string): Platform | null {
   const trimmed = text.trim();
-  if (/^(https?:\/\/)?(open\.)?spotify\.com\//i.test(trimmed) || /^spotify:track:/i.test(trimmed)) return "SPOTIFY";
-  if (/^(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\//i.test(trimmed)) return "YOUTUBE";
+  if (
+    /^(https?:\/\/)?(open\.)?spotify\.com\//i.test(trimmed) ||
+    /^spotify:track:/i.test(trimmed)
+  )
+    return "SPOTIFY";
+  if (
+    /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\//i.test(trimmed)
+  )
+    return "YOUTUBE";
   return null;
 }
