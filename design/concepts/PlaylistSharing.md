@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Let playlist owners invite collaborators and control who can view, add, and remove songs.
+Let playlist owners and their collaborators invite others, and let owners control who can view, add, and remove songs.
 
 ## Principle
 
-The owner invites a friend. When the friend accepts, they can see the playlist and add songs. The owner can grant removal permission, revoke editing permissions, or remove the member. Members can leave at any time.
+The owner invites a friend. When the friend accepts, they can see the playlist, add songs, and invite friends of their own. The owner can grant removal permission, revoke editing permissions, or remove the member. Members can leave at any time.
 
 ## Types
 
@@ -47,7 +47,7 @@ startSharing (playlist: Playlist, owner: User) : returns (playlist: Playlist)
     refuses SHARING_DENIED "This playlist already has an owner."
 
 invite (playlist: Playlist, inviter: User, invitee: User) : returns (invite: Invite)
-  where inviter owns the share and invitee is neither the owner, a member, nor already invited
+  where inviter owns the share or belongs to it, and invitee is neither the owner, a member, nor already invited
   then
     create an invitation for invitee
     returns invite

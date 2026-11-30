@@ -59,10 +59,9 @@ export class PlaylistSharingConcept {
   async invite({ playlist, inviter, invitee }: { playlist: string; inviter: string; invitee: string }) {
     const invite = crypto.randomUUID();
     await this.#change({ _id: playlist }, (share) => {
-      if (share.owner !== inviter || invitee === inviter ||
-          share.memberships.some((entry) => entry.member === invitee) ||
-          share.invites.some((entry) => entry.invitee === invitee)) {
-        throw new SharingDenied("Only the owner can invite someone who is not already a member or invitee.");
+      const belongs = (user: string) => share.owner === user || share.memberships.some((entry) => entry.member === user);
+      if (!belongs(inviter) || belongs(invitee) || share.invites.some((entry) => entry.invitee === invitee)) {
+        throw new SharingDenied("Only the owner and members can invite someone who is not already a member or invitee.");
       }
       share.invites.push({ invite, inviter, invitee });
     });

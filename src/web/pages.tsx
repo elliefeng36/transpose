@@ -310,12 +310,10 @@ export function InvitesPage({ onChanged }: { onChanged: () => void }) {
 
 export function PlaylistPage({
   id,
-  account,
   defaultPlayer,
   playback,
 }: {
   id: string;
-  account: string;
   defaultPlayer: Platform;
   playback: Playback;
 }) {
@@ -405,17 +403,15 @@ export function PlaylistPage({
               search={search}
             />
           )}
-          {page.owner === account && (
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Invite a friend"
-              data-tip="Invite a friend"
-              onClick={() => setSheet("invite")}
-            >
-              <UserPlus />
-            </button>
-          )}
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Invite a friend"
+            data-tip="Invite a friend"
+            onClick={() => setSheet("invite")}
+          >
+            <UserPlus />
+          </button>
           <button
             type="button"
             className="icon-button"
