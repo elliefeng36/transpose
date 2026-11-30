@@ -384,6 +384,7 @@ export function NowPlaying({
             type="button"
             className="icon-button"
             aria-label="Shuffle"
+            data-tip="Shuffle"
             aria-pressed={shuffle}
             onClick={onShuffle}
           >
@@ -393,6 +394,7 @@ export function NowPlaying({
             type="button"
             className="icon-button"
             aria-label="Previous song"
+            data-tip="Previous"
             onClick={onPrevious}
           >
             <Previous />
@@ -401,6 +403,7 @@ export function NowPlaying({
             type="button"
             className="icon-button icon-button--big"
             aria-label={isPlaying ? "Pause" : "Play"}
+            data-tip={isPlaying ? "Pause" : "Play"}
             onClick={() => controls.current?.toggle()}
           >
             {isPlaying ? <Pause /> : <Play />}
@@ -409,6 +412,7 @@ export function NowPlaying({
             type="button"
             className="icon-button"
             aria-label="Next song"
+            data-tip="Next"
             onClick={onNext}
           >
             <Next />
@@ -417,6 +421,7 @@ export function NowPlaying({
             type="button"
             className="icon-button"
             aria-label="Repeat the playlist"
+            data-tip="Repeat"
             aria-pressed={repeat}
             onClick={onRepeat}
           >
@@ -450,6 +455,7 @@ export function NowPlaying({
         type="button"
         className="icon-button playing__close"
         aria-label="Stop playing"
+        data-tip="Stop"
         onClick={onStop}
       >
         <Close />

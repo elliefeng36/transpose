@@ -20,10 +20,11 @@ import {
   Collaborators,
   DropCap,
   LoadingStaff,
+  useLoadingShown,
   StaffBody,
   StaffStart,
 } from "./components.tsx";
-import { Share, Trash, UserPlus } from "./icons.tsx";
+import { Search, Share, Trash, UserPlus } from "./icons.tsx";
 import {
   formatLength,
   noteFor,
@@ -54,7 +55,10 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[] = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(reload, [reload]);
-  return { ...state, reload };
+  const loading = useLoadingShown(
+    state.data === undefined && state.error === undefined,
+  );
+  return { ...state, loading, reload };
 }
 
 function LoadFailed() {
@@ -65,33 +69,139 @@ function LoadFailed() {
   );
 }
 
+function matches(names: string[], query: string) {
+  const text = query.trim().toLowerCase();
+  return text === "" || names.some((name) => name.toLowerCase().includes(text));
+}
+
+function useSearch() {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+  return {
+    query,
+    setQuery,
+    open,
+    close,
+    toggle: () => (open ? close() : setOpen(true)),
+  };
+}
+
+type SearchState = ReturnType<typeof useSearch>;
+
+function SearchBar({
+  id,
+  label,
+  placeholder,
+  search,
+}: {
+  id: string;
+  label: string;
+  placeholder: string;
+  search: SearchState;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (search.open) input.current?.focus();
+  }, [search.open]);
+  return (
+    <div
+      className={`search${search.open ? " search--open" : ""}`}
+      data-tip={label}
+    >
+      <div className="search__pill">
+        <input
+          ref={input}
+          id={id}
+          className="search__input"
+          type="search"
+          autoComplete="off"
+          placeholder={placeholder}
+          aria-label={label}
+          aria-hidden={!search.open}
+          tabIndex={search.open ? undefined : -1}
+          value={search.query}
+          onChange={(event) => search.setQuery(event.target.value)}
+          onBlur={() => {
+            if (search.query.trim() === "") search.close();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") search.close();
+          }}
+        />
+        <button
+          type="button"
+          className="icon-button search__toggle"
+          aria-label={label}
+          aria-expanded={search.open}
+          aria-controls={id}
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={search.toggle}
+        >
+          <Search />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ---- my playlists ----
 
 export function PlaylistsPage() {
-  const { data, error } = useLoad(() =>
+  const { data, error, loading } = useLoad(() =>
     call("/playlists/list", {}).then(({ playlists }) => playlists),
   );
   const [creating, setCreating] = useState(false);
+  const search = useSearch();
+  const shown = (data ?? []).filter((playlist) =>
+    matches(
+      [
+        playlist.title,
+        playlist.owner,
+        ...playlist.members.map(({ member }) => member),
+      ],
+      search.query,
+    ),
+  );
 
   return (
     <>
       <div className="title-row">
         <DropCap text="My playlists" />
-        <AddButton label="NEW PLAYLIST" onClick={() => setCreating(true)} />
+        <div className="actions">
+          {data !== undefined && data.length > 0 && (
+            <SearchBar
+              id="playlists-search"
+              label="Search playlists"
+              placeholder="Search by playlist or collaborator"
+              search={search}
+            />
+          )}
+          <AddButton
+            label="New playlist"
+            iconOnly
+            onClick={() => setCreating(true)}
+          />
+        </div>
       </div>
-      {data === undefined ? (
+      {loading ? (
+        <LoadingStaff caption="Loading your playlists…" />
+      ) : data === undefined ? (
         error !== undefined ? (
           <LoadFailed />
-        ) : (
-          <LoadingStaff caption="Loading your playlists…" />
-        )
+        ) : null
       ) : data.length === 0 ? (
         <p className="empty">
           No playlists yet. Start one, or accept an invite from a friend.
         </p>
+      ) : shown.length === 0 ? (
+        <p className="empty">No playlists match “{search.query.trim()}”.</p>
       ) : (
         <ul className="staves" aria-label="Playlists">
-          {data.map((playlist) => (
+          {shown.map((playlist) => (
             <li key={playlist.playlist}>
               <PlaylistRow playlist={playlist} />
             </li>
@@ -131,7 +241,7 @@ function PlaylistRow({ playlist }: { playlist: PlaylistSummary }) {
 // ---- invites ----
 
 export function InvitesPage({ onChanged }: { onChanged: () => void }) {
-  const { data, error, reload } = useLoad(() =>
+  const { data, error, loading, reload } = useLoad(() =>
     call("/invites/list", {}).then(({ invites }) => invites),
   );
   const [open, setOpen] = useState<Invitation | null>(null);
@@ -145,12 +255,12 @@ export function InvitesPage({ onChanged }: { onChanged: () => void }) {
           join.
         </p>
       </div>
-      {data === undefined ? (
+      {loading ? (
+        <LoadingStaff caption="Loading your invites…" />
+      ) : data === undefined ? (
         error !== undefined ? (
           <LoadFailed />
-        ) : (
-          <LoadingStaff caption="Loading your invites…" />
-        )
+        ) : null
       ) : data.length === 0 ? (
         <p className="empty">
           No invites right now. When someone shares a playlist with you, it
@@ -214,18 +324,21 @@ export function PlaylistPage({
   const {
     data: page,
     error,
+    loading,
     reload,
   } = useLoad(
     () => call("/playlists/view", { playlist: id }).then(({ page }) => page),
     [isPlaying ? playback.revision : 0],
   );
   const [sheet, setSheet] = useState<"add" | "invite" | "export" | null>(null);
+  const search = useSearch();
 
   const { sync } = playback;
   useEffect(() => {
     if (page) sync(queueOf(id, page));
   }, [id, page, sync]);
 
+  if (loading) return <LoadingStaff caption="Loading the playlist…" />;
   if (page === undefined || page === null) {
     if (error === "NOT_FOUND" || page === null) {
       return (
@@ -238,14 +351,13 @@ export function PlaylistPage({
         </div>
       );
     }
-    return error !== undefined ? (
-      <LoadFailed />
-    ) : (
-      <LoadingStaff caption="Loading the playlist…" />
-    );
+    return error !== undefined ? <LoadFailed /> : null;
   }
 
   const songs = page.songs.map(({ song }) => song);
+  const shown = songs.filter((song) =>
+    matches([song.title, song.artist], search.query),
+  );
   const playing = isPlaying ? playback.playing : null;
 
   async function remove(song: Song) {
@@ -285,27 +397,41 @@ export function PlaylistPage({
           </p>
         </div>
         <div className="actions">
+          {songs.length > 0 && (
+            <SearchBar
+              id="songs-search"
+              label="Search this playlist"
+              placeholder="Search by title or artist"
+              search={search}
+            />
+          )}
           {page.owner === account && (
             <button
               type="button"
-              className="text-button"
+              className="icon-button"
+              aria-label="Invite a friend"
+              data-tip="Invite a friend"
               onClick={() => setSheet("invite")}
             >
               <UserPlus />
-              INVITE
             </button>
           )}
           <button
             type="button"
-            className="text-button"
+            className="icon-button"
+            aria-label="Export"
+            data-tip="Export"
             onClick={() => setSheet("export")}
             disabled={songs.length === 0}
           >
             <Share />
-            EXPORT
           </button>
           {page.canAdd && (
-            <AddButton label="ADD SONG" onClick={() => setSheet("add")} />
+            <AddButton
+              label="Add song"
+              iconOnly
+              onClick={() => setSheet("add")}
+            />
           )}
         </div>
       </div>
@@ -317,9 +443,11 @@ export function PlaylistPage({
             ? " Add one by searching, or paste a Spotify or YouTube link."
             : ""}
         </p>
+      ) : shown.length === 0 ? (
+        <p className="empty">No songs match “{search.query.trim()}”.</p>
       ) : (
         <ol className="staves staves--songs" aria-label="Songs">
-          {songs.map((song) => (
+          {shown.map((song) => (
             <li key={song._id}>
               <SongRow
                 song={song}
