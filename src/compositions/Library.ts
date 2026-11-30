@@ -22,7 +22,7 @@ import {
   titleInput,
 } from "./validators.ts";
 
-const { Authenticating, Playlisting, PlaylistSharing, Sessioning, SongRegistering } = concepts;
+const { Authenticating, CatalogSearching, Playlisting, PlaylistSharing, Sessioning, SongRegistering } = concepts;
 
 // ---- reading ----
 
@@ -156,6 +156,36 @@ const SearchSongs = endpoint(
         .named("signed-out"),
       where(Sessioning._active({ session }))
         .then(respond({ songs: SongSearch({ text }) }))
+        .named("search"),
+    ),
+  { input: { required: ["session", "text"] }, validators: { input: searchInput } },
+);
+
+/** The Spotify tracks a catalog search found, best first, each with the link that adds it. */
+const SpotifyResults = former(
+  "the Spotify tracks (search) found",
+  ({ search }, { songId, url, title, artist, album, duration }) =>
+    each(CatalogSearching._results({ search }).is({ songId, url, title, artist, album, duration })).form({
+      songId,
+      url,
+      title,
+      artist,
+      album,
+      duration,
+    }),
+);
+
+// Songs nobody has brought in yet: Spotify's own catalog. Adding one goes through /playlists/add-link.
+const SearchSpotify = endpoint(
+  "/songs/search-spotify",
+  ({ session, text, search }) =>
+    receive({ session, text }).then(
+      where(no(Sessioning._active({ session })))
+        .then(respond({ error: "NOT_SIGNED_IN" }))
+        .named("signed-out"),
+      where(Sessioning._active({ session }))
+        .then(CatalogSearching.search({ text }).responds({ search }))
+        .then(respond({ tracks: SpotifyResults({ search }) }))
         .named("search"),
     ),
   { input: { required: ["session", "text"] }, validators: { input: searchInput } },
@@ -397,6 +427,6 @@ const DeclineInvite = endpoint(
 export const composition = {
   Reading: { ListPlaylists, ViewPlaylist, Playlists, PlaylistPage },
   Creating: { CreatePlaylist, CreatePlaylistSignedOut },
-  Songs: { SearchSongs, SongSearch, AddSong, AddLink, AddLinkSignedOut, AddLinkDenied, AddPlatformLink, RemoveSong },
+  Songs: { SearchSongs, SongSearch, SearchSpotify, SpotifyResults, AddSong, AddLink, AddLinkSignedOut, AddLinkDenied, AddPlatformLink, RemoveSong },
   Sharing: { ListInvites, Invitations, InviteMember, AcceptInvite, DeclineInvite },
 };

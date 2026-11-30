@@ -17,6 +17,8 @@ import matchingSpec from "@design/concepts/Matching.md" with { type: "text" };
 import { MatchingConcept } from "./concepts/Matching.ts";
 import playlistSharingSpec from "@design/concepts/PlaylistSharing.md" with { type: "text" };
 import { PlaylistSharingConcept, SharingDenied } from "./concepts/PlaylistSharing.ts";
+import catalogSearchingSpec from "@design/concepts/CatalogSearching.md" with { type: "text" };
+import { BlankSearch, CatalogSearchingConcept } from "./concepts/CatalogSearching.ts";
 
 const authenticating = registerConcept({
   class: AuthenticatingConcept,
@@ -53,6 +55,12 @@ const matching = registerConcept({
   spec: matchingSpec,
 });
 
+const catalogSearching = registerConcept({
+  class: CatalogSearchingConcept,
+  spec: catalogSearchingSpec,
+  refusals: { BLANK_SEARCH: BlankSearch },
+});
+
 export const applicationConceptSet = conceptSet({
   Authenticating: authenticating,
   Sessioning: sessioning,
@@ -60,6 +68,7 @@ export const applicationConceptSet = conceptSet({
   Playlisting: playlisting,
   Matching: matching,
   PlaylistSharing: sharing,
+  CatalogSearching: catalogSearching,
 }, {
   // A playlist keeps a copy of each song's record; its id lets a read get the song's current one.
   songIdOf: ({ song }: { song: Song }) => song._id,

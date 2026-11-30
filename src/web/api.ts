@@ -14,6 +14,7 @@ export type PlaylistPage = NonNullable<Wire["/playlists/view"]["output"]["page"]
 export type Song = PlaylistPage["songs"][number]["song"];
 export type Member = PlaylistPage["members"][number];
 export type SearchResult = Wire["/songs/search"]["output"]["songs"][number];
+export type SpotifyTrack = Wire["/songs/search-spotify"]["output"]["tracks"][number];
 
 /** A refused or failed call. code is an HTTP category such as CONFLICT, or a client error. */
 export class ApiError extends Error {

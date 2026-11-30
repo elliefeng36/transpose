@@ -217,6 +217,23 @@ export type TransposeWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
   };
+  "/songs/search-spotify": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["search"]>[0], ["text"]>>;
+    };
+    output: {
+      "tracks": {
+        "album": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["album"]>>;
+        "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["artist"]>>;
+        "duration": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["duration"]>>;
+        "songId": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["songId"]>>;
+        "title": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["title"]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["url"]>>;
+      }[];
+    };
+    error: { error: AppWideError | "BLANK_SEARCH" | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
 };
 
 export type HttpAppWideError = never;
@@ -399,6 +416,22 @@ export type TransposeWireHttp = {
         "platform": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["platform"]>>;
         "song": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["song"]>>;
         "title": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["title"]>>;
+      }[];
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/songs/search-spotify": {
+    input: {
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["search"]>[0], ["text"]>>;
+    };
+    output: {
+      "tracks": {
+        "album": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["album"]>>;
+        "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["artist"]>>;
+        "duration": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["duration"]>>;
+        "songId": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["songId"]>>;
+        "title": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["title"]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["url"]>>;
       }[];
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };

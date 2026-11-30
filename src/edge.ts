@@ -16,8 +16,9 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   CANNOT_REMOVE: "FORBIDDEN",
   SONG_MISSING: "NOT_FOUND",
   NO_SUCH_USER: "NOT_FOUND",
-  // SongRegistering, Playlisting, PlaylistSharing
+  // SongRegistering, CatalogSearching, Playlisting, PlaylistSharing
   BAD_LINK: "INVALID_REQUEST",
+  BLANK_SEARCH: "INVALID_REQUEST",
   PLAYLIST_EXISTS: "CONFLICT",
   PLAYLIST_NOT_FOUND: "NOT_FOUND",
   SONG_IN_PLAYLIST: "CONFLICT",

@@ -31,6 +31,8 @@ Library.Creating.CreatePlaylistSignedOut at /playlists/create
 
 [Searching](reaction:Library.Songs.SearchSongs) answers with [the registered songs whose title or artist contains the text](former:Library.Songs.SongSearch), so a song someone already brought in can be added without its link.
 
+[Searching Spotify](reaction:Library.Songs.SearchSpotify) finds songs nobody has brought in yet. It asks CatalogSearching, which searches Spotify's catalog and keeps the results for a day, and answers with [the tracks the search found](former:Library.Songs.SpotifyResults), best first, each with its title, artist, album, length, and link. Adding one is the same as pasting its link, so it goes through adding a pasted link below, and SongRegistering decides whether it is a new song or one that is already registered. Search stays separate from the search of registered songs, so those answer at once while Spotify's results load.
+
 [Adding a registered song](reaction:Library.Songs.AddSong) requires PlaylistSharing's add permission (CANNOT_ADD otherwise) and a song that is still registered (SONG_MISSING otherwise). The song is recorded as added by the account.
 
 [Adding a pasted link](reaction:Library.Songs.AddLink) registers the link with SongRegistering and adds the song it names. Registering may start the Transposing reactions, which look the song up on the other platform; the song is added after they finish, so the playlist's copy of the song already has both platforms' links. A link that isn't a song refuses BAD_LINK and adds nothing. [Without add permission](reaction:Library.Songs.AddLinkDenied) the link answers CANNOT_ADD before anything is registered, and [without a live session](reaction:Library.Songs.AddLinkSignedOut) it answers NOT_SIGNED_IN.
@@ -41,6 +43,7 @@ Library.Creating.CreatePlaylistSignedOut at /playlists/create
 
 ```endpoints
 Library.Songs.SearchSongs at /songs/search
+Library.Songs.SearchSpotify at /songs/search-spotify
 Library.Songs.AddSong at /playlists/add-song
 Library.Songs.AddLink at /playlists/add-link
 Library.Songs.AddLinkDenied at /playlists/add-link
