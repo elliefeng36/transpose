@@ -1,8 +1,11 @@
 // Pieces every page shares: the staff rows, illuminated titles, popups, and the loading staff.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Close, Plus } from "./icons.tsx";
+import { Close, MusicNote, Plus } from "./icons.tsx";
 
 export const CLEF = "\u{1D11E}";
+// the marks on the permission switches: a note for adding songs, a rest for removing them
+export const QUARTER_NOTE = "\u{1D15F}";
+export const QUARTER_REST = "\u{1D13D}";
 
 /** A title whose first letter is an illuminated initial. */
 export function DropCap({
@@ -120,6 +123,115 @@ export function AddButton({
   );
 }
 
+// ---- album covers ----
+
+// A Spotify track's cover comes from Spotify's oEmbed, which needs no key and answers the
+// browser directly. Each track is asked about once per page load.
+const spotifyCovers = new Map<string, Promise<string | null>>();
+const knownCovers = new Map<string, string | null>();
+
+function spotifyCover(id: string) {
+  let cover = spotifyCovers.get(id);
+  if (cover === undefined) {
+    const track = `https://open.spotify.com/track/${id}`;
+    cover = fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(track)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) =>
+        typeof body?.thumbnail_url === "string" ? body.thumbnail_url : null,
+      )
+      .catch(() => null)
+      .then((url: string | null) => {
+        knownCovers.set(id, url);
+        return url;
+      });
+    spotifyCovers.set(id, cover);
+  }
+  return cover;
+}
+
+/** A Spotify track's album cover, or null while it loads or when Spotify has none. */
+export function useSpotifyCover(id: string) {
+  const [cover, setCover] = useState(() => knownCovers.get(id) ?? null);
+  useEffect(() => {
+    let live = true;
+    setCover(knownCovers.get(id) ?? null);
+    spotifyCover(id).then((url) => live && setCover(url));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  return cover;
+}
+
+// mqdefault is 16:9 with no black bars, so it crops cleanly to a square
+const youtubeThumbnail = (id: string) =>
+  `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
+/**
+ * A song's album cover, small and square: the art given, else the Spotify track's cover, else the
+ * YouTube video's thumbnail. A note stands in until there is one, or when there's none.
+ */
+export function Cover({
+  art,
+  spotify,
+  youtube,
+}: {
+  art?: string;
+  spotify?: string;
+  youtube?: string;
+}) {
+  const box = useRef<HTMLSpanElement>(null);
+  const fallback = youtube !== undefined ? youtubeThumbnail(youtube) : null;
+  const ready = () =>
+    art ||
+    (spotify === undefined
+      ? fallback
+      : knownCovers.has(spotify)
+        ? (knownCovers.get(spotify) ?? fallback)
+        : null);
+  const [src, setSrc] = useState<string | null>(ready);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setBroken(false);
+    const now = ready();
+    setSrc(now);
+    if (now !== null || spotify === undefined || knownCovers.has(spotify))
+      return;
+    // wait until the row is on screen, so a long list doesn't ask for every cover at once
+    const element = box.current;
+    if (element === null) return;
+    let live = true;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      spotifyCover(spotify).then((url) => {
+        if (live) setSrc(url ?? fallback);
+      });
+    });
+    observer.observe(element);
+    return () => {
+      live = false;
+      observer.disconnect();
+    };
+  }, [art, spotify, youtube]);
+
+  return (
+    <span ref={box} className="result__art" aria-hidden="true">
+      {src !== null && !broken ? (
+        <img
+          src={src}
+          alt=""
+          decoding="async"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <MusicNote />
+      )}
+    </span>
+  );
+}
+
 /**
  * A popup in the double frame. It uses <dialog>, so focus stays inside it and Escape closes it.
  * Clicking the dimmed page behind it closes it too.
@@ -127,10 +239,13 @@ export function AddButton({
 export function Sheet({
   labelledBy,
   onClose,
+  wide = false,
   children,
 }: {
   labelledBy: string;
   onClose: () => void;
+  /** room for a player beside its details, as at the bottom of the page */
+  wide?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -147,7 +262,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={`sheet${wide ? " sheet--wide" : ""}`}
       aria-labelledby={labelledBy}
       onCancel={(event) => {
         event.preventDefault();
@@ -171,11 +286,13 @@ export function Sheet({
 }
 
 /**
- * loading delay to prevent assets flashing on the screen
+ * Whether to show a loading animation, so it doesn't flicker: nothing for a load that finishes
+ * within `delay`, and once it's up, it stays for at least `hold`, even if the load finishes
+ * sooner. Show the animation instead of what was loading while this is true.
  */
 export function useLoadingShown(
   loading: boolean,
-  { delay = 200, hold = 500 }: { delay?: number; hold?: number } = {},
+  { delay = 100, hold = 1000 }: { delay?: number; hold?: number } = {},
 ) {
   const [shown, setShown] = useState(false);
   const shownAt = useRef(0);

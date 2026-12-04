@@ -12,7 +12,13 @@ interface Invite {
   invite: string;
   inviter: string;
   invitee: string;
+  // what the invitee may do once they accept; invitations from before these existed lack them
+  canAdd?: boolean;
+  canRemove?: boolean;
 }
+
+// what a member could do before invitations named permissions
+const DEFAULT_PERMISSIONS = { canAdd: true, canRemove: false };
 
 interface Share {
   _id: string;
@@ -56,14 +62,22 @@ export class PlaylistSharingConcept {
     }
   }
 
-  async invite({ playlist, inviter, invitee }: { playlist: string; inviter: string; invitee: string }) {
+  // canAdd and canRemove are what the invitee may do once they accept: add songs only, unless
+  // the inviter says otherwise. A member can't give anyone a permission they don't have.
+  async invite({ playlist, inviter, invitee, canAdd = DEFAULT_PERMISSIONS.canAdd, canRemove = DEFAULT_PERMISSIONS.canRemove }: {
+    playlist: string; inviter: string; invitee: string; canAdd?: boolean; canRemove?: boolean;
+  }) {
     const invite = crypto.randomUUID();
     await this.#change({ _id: playlist }, (share) => {
       const belongs = (user: string) => share.owner === user || share.memberships.some((entry) => entry.member === user);
       if (!belongs(inviter) || belongs(invitee) || share.invites.some((entry) => entry.invitee === invitee)) {
         throw new SharingDenied("Only the owner and members can invite someone who is not already a member or invitee.");
       }
-      share.invites.push({ invite, inviter, invitee });
+      const granter = share.memberships.find((entry) => entry.member === inviter);
+      if (granter !== undefined && ((canAdd && !granter.canAdd) || (canRemove && !granter.canRemove))) {
+        throw new SharingDenied("Members can't give permissions they don't have.");
+      }
+      share.invites.push({ invite, inviter, invitee, canAdd, canRemove });
     });
     return { invite };
   }
@@ -72,7 +86,13 @@ export class PlaylistSharingConcept {
     await this.#change({ "invites.invite": invite }, (share) => {
       const pending = share.invites.find((entry) => entry.invite === invite);
       if (pending?.invitee !== user) throw new SharingDenied("Only the invitee can respond.");
-      if (accept) share.memberships.push({ member: user, canAdd: true, canRemove: false });
+      if (accept) {
+        share.memberships.push({
+          member: user,
+          canAdd: pending.canAdd ?? DEFAULT_PERMISSIONS.canAdd,
+          canRemove: pending.canRemove ?? DEFAULT_PERMISSIONS.canRemove,
+        });
+      }
       share.invites = share.invites.filter((entry) => entry.invite !== invite);
     });
     return { invite };
@@ -116,6 +136,28 @@ export class PlaylistSharingConcept {
     return { playlist };
   }
 
+  // The owner hands the playlist to one of its members and leaves it. The new owner's membership
+  // ends, since owning it allows everything; everyone else, and every invitation, stays.
+  async transfer({ playlist, owner, newOwner }: { playlist: string; owner: string; newOwner: string }) {
+    for (;;) {
+      const share = await this.shares.findOne({ _id: playlist });
+      if (!share || share.owner !== owner || !share.memberships.some((entry) => entry.member === newOwner)) {
+        throw new SharingDenied("Only the owner can hand the playlist to one of its members.");
+      }
+      const result = await this.shares.updateOne(
+        { _id: playlist, revision: share.revision },
+        {
+          $set: {
+            owner: newOwner,
+            memberships: share.memberships.filter((entry) => entry.member !== newOwner),
+            revision: crypto.randomUUID(),
+          },
+        },
+      );
+      if (result.matchedCount) return { playlist };
+    }
+  }
+
   async stopSharing({ playlist, owner }: { playlist: string; owner: string }) {
     const result = await this.shares.deleteOne({ _id: playlist, owner });
     if (!result.deletedCount) throw new SharingDenied("Only the owner can stop sharing.");
@@ -149,7 +191,14 @@ export class PlaylistSharingConcept {
   async _getInvites({ invitee }: { invitee: string }) {
     const shares = await this.shares.find({ "invites.invitee": invitee }).toArray();
     return shares.flatMap((share) => share.invites.filter((entry) => entry.invitee === invitee)
-      .map((entry) => ({ ...entry, playlist: share._id })));
+      .map((entry) => ({
+        invite: entry.invite,
+        playlist: share._id,
+        inviter: entry.inviter,
+        invitee: entry.invitee,
+        canAdd: entry.canAdd ?? DEFAULT_PERMISSIONS.canAdd,
+        canRemove: entry.canRemove ?? DEFAULT_PERMISSIONS.canRemove,
+      })));
   }
 
   async _getSharedPlaylists({ user }: { user: string }) {

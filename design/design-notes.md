@@ -65,6 +65,35 @@ F3 planned for Transpose to export a playlist straight to Spotify or YouTube. Sp
 
 Our mentor asked for importing existing playlists. Spotify and YouTube playlists can be downloaded as CSV with Exportify and YouTube Playlist to CSV. When a user imports one, the browser creates the playlist and adds each track through the same add-link endpoint as a pasted link. Matching and permissions therefore work exactly as they do when adding by hand. Rows that fail are skipped and counted.
 
+### Checking a song before adding it (Dec 3)
+
+Picking a search result or pasting a link used to add the song straight away, with whatever match Transpose found on the other platform. Now it opens the song in the same player as the bottom of the page, with search results showing album covers. People can play it, switch platforms to check the match, and then confirm.
+
+- A song already on Transpose opens with the links it has.
+- A song that isn't on Transpose yet is looked up by CatalogSearching, which gained a `lookup` action, without registering it. Matching then looks for it on the other platform. Previewing therefore leaves nothing behind in SongRegistering.
+- If the match is a different song, "Try another match" calls Matching's `reject`, which moves on to the next candidate without searching again.
+- Adding the song registers the link as before. The Transposing reactions ask Matching the same question, and Matching answers from memory, so the song gets the match that was checked.
+
+### Checking lengths when matching (Dec 3)
+
+Matching used to take the first result of the other platform's search. YouTube's search is loose, so this sometimes picked a different song. For example, "Maria" from The Sound of Music is 3:19 on Spotify, and the video Transpose found was a 2:05 recording of a different song. Matching now takes the song's length, and a search result only counts if its length is within 10 seconds of it. The same recording can be a second or two longer on one platform; a different song, a live version, or a music video with a long intro usually differs by more.
+
+- YouTube's search doesn't report lengths, so each search makes one more `videos.list` call for all the results (1 unit of quota, next to the search's 100). Searches ask for 10 results instead of 5, at no extra cost, so a result of the right length is more likely to be among them.
+- YouTube lookups now ask `videos.list` first, which also gives the video's length, so a song registered from YouTube is checked against its Spotify match too. When YouTube's quota has run out, oEmbed still gives the title and channel, with no length, and the match is made by title and artist alone.
+- Matching remembers answers by platform, title, artist, and length, so a song with the same title and artist but another length gets its own search.
+- A music video registered from YouTube can be too long to match the song on Spotify. It then keeps only its YouTube link, and someone can add the Spotify link by hand.
+- Songs matched before this change keep the links they have.
+
+### Permissions, removing members, and deleting playlists (Dec 3)
+
+Sharing used to have one setting: everyone who accepted could add songs and not remove them. PlaylistSharing already had actions for changing permissions, removing members, and leaving, but nothing in the app called them.
+
+- An invitation now says whether the invitee may add songs and whether they may remove them, so an owner can invite someone who only listens. Members can still invite, but can't give anyone a permission they don't have.
+- The owner sees everyone in a Members popup, can switch each person's permissions, and can remove someone after confirming.
+- Deleting a playlist depends on who's on it. A member who deletes it leaves it, and it stays for everyone else. The owner of a playlist others are on picks a member to own it next, then leaves. The owner of a playlist no one else is on deletes it for good, which frees its title. So a playlist ends only when the last person on it deletes it, and a playlist always has an owner.
+- PlaylistSharing gained `transfer`, and Playlisting gained `delete` and `transfer`. The [SharingPlaylists](compositions/SharingPlaylists.md) reactions keep the two concepts in step, as they already did when a playlist was created.
+- Every destructive step (removing someone, deleting, handing over) asks first.
+
 ### Song versions
 
 The F3 journey had users pick a specific version of a song, such as a remix, by adding it as a new "version" of an existing song. In the beta, each recording is its own song:
@@ -93,6 +122,6 @@ The side effect is that two YouTube uploads of the same recording can become two
 ## Not built yet
 
 - **Some sharing actions can't be used in the app yet.** PlaylistSharing implements and tests `setPermissions`, `removeMember`, `leave`, and `stopSharing`, but no endpoint or screen uses them. So the owner can't yet let a member remove songs, the owner can't remove a member, and members can't leave.
-- **Correcting a wrong match.** Matching supports `reject`, but nothing in the app calls it yet.
+- **Correcting a wrong match after a song is added.** A match can be rejected while checking a song before adding it, but a song already in a playlist keeps its link. SongRegistering has no way to replace a link yet.
 
 Both are in the [development plan](../F5/development_plan.md).

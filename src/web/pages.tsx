@@ -24,7 +24,7 @@ import {
   StaffBody,
   StaffStart,
 } from "./components.tsx";
-import { Search, Share, Trash, UserPlus } from "./icons.tsx";
+import { Search, Share, Trash, UserPlus, Users } from "./icons.tsx";
 import {
   formatLength,
   noteFor,
@@ -37,9 +37,11 @@ import {
 import { queueOf, type Playback } from "./playback.ts";
 import {
   AddSongSheet,
+  DeletePlaylistSheet,
   ExportSheet,
   InviteMemberSheet,
   InviteSheet,
+  MembersSheet,
   NewPlaylistSheet,
 } from "./sheets.tsx";
 
@@ -310,10 +312,13 @@ export function InvitesPage({ onChanged }: { onChanged: () => void }) {
 
 export function PlaylistPage({
   id,
+  account,
   defaultPlayer,
   playback,
 }: {
   id: string;
+  /** the signed-in account, which may own the playlist */
+  account: string;
   defaultPlayer: Platform;
   playback: Playback;
 }) {
@@ -328,7 +333,9 @@ export function PlaylistPage({
     () => call("/playlists/view", { playlist: id }).then(({ page }) => page),
     [isPlaying ? playback.revision : 0],
   );
-  const [sheet, setSheet] = useState<"add" | "invite" | "export" | null>(null);
+  const [sheet, setSheet] = useState<
+    "add" | "invite" | "members" | "export" | "delete" | null
+  >(null);
   const search = useSearch();
 
   const { sync } = playback;
@@ -415,12 +422,30 @@ export function PlaylistPage({
           <button
             type="button"
             className="icon-button"
+            aria-label="Members"
+            data-tip="Members"
+            onClick={() => setSheet("members")}
+          >
+            <Users />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
             aria-label="Export"
             data-tip="Export"
             onClick={() => setSheet("export")}
             disabled={songs.length === 0}
           >
             <Share />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Delete playlist"
+            data-tip="Delete playlist"
+            onClick={() => setSheet("delete")}
+          >
+            <Trash />
           </button>
           {page.canAdd && (
             <AddButton
@@ -461,6 +486,7 @@ export function PlaylistPage({
         <AddSongSheet
           playlist={id}
           songs={page.songs.map(({ song }) => song)}
+          defaultPlayer={defaultPlayer}
           onClose={() => setSheet(null)}
           onAdded={reload}
         />
@@ -469,7 +495,35 @@ export function PlaylistPage({
         <InviteMemberSheet
           playlist={id}
           title={page.title}
+          mayGive={{ canAdd: page.canAdd, canRemove: page.canRemove }}
           onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === "members" && (
+        <MembersSheet
+          playlist={id}
+          title={page.title}
+          owner={page.owner}
+          members={page.members}
+          you={account}
+          onClose={() => setSheet(null)}
+          onChanged={reload}
+        />
+      )}
+      {sheet === "delete" && (
+        <DeletePlaylistSheet
+          playlist={id}
+          title={page.title}
+          owner={page.owner}
+          members={page.members}
+          songCount={songs.length}
+          you={account}
+          onClose={() => setSheet(null)}
+          onDeleted={() => {
+            if (isPlaying) playback.stop();
+            setSheet(null);
+            navigate("#/");
+          }}
         />
       )}
       {sheet === "export" && (

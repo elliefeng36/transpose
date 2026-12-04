@@ -11,12 +11,23 @@ export class RateLimited extends Error {
   }
 }
 
+/** One song a platform search found. duration is its length in whole seconds, when the platform said. */
+export type Candidate = { songId: string; duration?: number };
+
+/**
+ * How far apart, in seconds, two lengths can be and still be the same song. The same recording
+ * can be a second or two longer on one platform; a music video with an intro, a live version, or
+ * a different song usually differs by more.
+ */
+export const LENGTH_TOLERANCE = 10;
+
 type Match = {
   _id: string;
   platform: Platform;
   title: string;
   artist: string;
-  candidates: string[]; // what the search found, best first
+  duration?: number; // the length of the song being matched, when the caller knew it
+  candidates: string[]; // what the search found, best first, without the ones whose length is wrong
   rejected: string[]; // candidates someone said are the wrong song
   songId?: string; // the first candidate that isn't rejected
   settled: boolean;
@@ -28,7 +39,7 @@ export class MatchingConcept {
   private readonly matches: Collection<Match>;
   private readonly pauses: Collection<Pause>;
 
-  // search: the platform's ids for the songs that fit best, best first; empty when it has none.
+  // search: the platform's songs that fit best, best first, with their lengths; empty when it has none.
   // It throws RateLimited when the quota is used up, or any other error when the call fails.
   constructor(
     db: Db,
@@ -36,7 +47,7 @@ export class MatchingConcept {
       platform: Platform,
       title: string,
       artist: string,
-    ) => Promise<string[]>,
+    ) => Promise<Candidate[]>,
     private readonly clock: () => Date = () => new Date(),
     private readonly freshMatch: () => string = () => crypto.randomUUID(),
   ) {
@@ -44,19 +55,26 @@ export class MatchingConcept {
     this.pauses = db.collection<Pause>("matching.pauses");
   }
 
+  // duration is the song's length in seconds. Without one (absent, or 0 for "unknown"), every
+  // candidate counts; with one, only candidates within LENGTH_TOLERANCE of it do.
   async find({
     platform,
     title,
     artist,
+    duration,
   }: {
     platform: Platform;
     title: string;
     artist: string;
+    duration?: number | null;
   }) {
+    const length = typeof duration === "number" && duration > 0 ? duration : undefined;
+    // a song of another length is a different question, even with the same title and artist
     const known = await this.matches.findOne({
       platform,
       title,
       artist,
+      duration: length ?? { $exists: false },
       settled: true,
     });
     if (known !== null) return { match: known._id };
@@ -70,6 +88,7 @@ export class MatchingConcept {
       rejected: [],
       settled: true,
     };
+    if (length !== undefined) match.duration = length;
     const now = this.clock().getTime();
     const pause = await this.pauses.findOne({ _id: platform });
     if (pause !== null && now < pause.until) {
@@ -77,7 +96,10 @@ export class MatchingConcept {
       match.settled = false;
     } else {
       try {
-        match.candidates = await this.search(platform, title, artist);
+        const found = await this.search(platform, title, artist);
+        match.candidates = found
+          .filter((candidate) => sameLength(length, candidate.duration))
+          .map((candidate) => candidate.songId);
         const best = match.candidates[0];
         if (best !== undefined) match.songId = best;
       } catch (error) {
@@ -119,4 +141,11 @@ export class MatchingConcept {
     if (match === null || match.songId === undefined) return [];
     return [{ url: originalLink(match.platform, match.songId) }];
   }
+}
+
+// With no length to go by, any candidate could be the song. With one, a candidate whose length
+// the platform didn't report can't be checked, so it doesn't count.
+function sameLength(length: number | undefined, candidate: number | undefined): boolean {
+  if (length === undefined) return true;
+  return candidate !== undefined && Math.abs(candidate - length) <= LENGTH_TOLERANCE;
 }

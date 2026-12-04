@@ -149,6 +149,9 @@ button:disabled {
   letter-spacing: 0.06em;
   color: var(--ink);
   text-decoration: none;
+  /* Rye comes in one weight; a stroke in the paper colour wears its stems down to 75% of their
+     width (they're about 0.13em, and the stroke takes 0.0125em off each side) */
+  -webkit-text-stroke: 0.025em var(--paper);
 }
 
 .wordmark:hover {
@@ -687,6 +690,8 @@ button:disabled {
 }
 
 .playing__inner {
+  /* how wide a video is; a Spotify cover is a square as tall as the video */
+  --embed: 240px;
   max-width: 1040px;
   margin: 0 auto;
   display: grid;
@@ -701,7 +706,8 @@ button:disabled {
 
 .playing__embed {
   grid-area: embed;
-  width: 240px;
+  position: relative;
+  width: var(--embed);
   aspect-ratio: 16 / 9;
   background: #0a3c85;
   border: 1.5px solid var(--ink);
@@ -709,20 +715,80 @@ button:disabled {
 }
 
 .playing__embed--spotify {
-  width: 320px;
-  aspect-ratio: auto;
-  height: 80px;
-  border: 0;
-  background: transparent;
-  border-radius: 12px;
+  width: calc(var(--embed) * 9 / 16);
+  aspect-ratio: 1;
+  background: var(--surface);
 }
 
-.playing__embed iframe,
-.playing__embed > div {
+/* the platform's own player, which the API puts in place of an empty div */
+.playing__frame,
+.playing__frame > * {
   width: 100%;
   height: 100%;
   border: 0;
   display: block;
+}
+
+/* a video's thumbnail until it first plays, and a Spotify song's album cover */
+.playing__poster,
+.playing__cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.playing__cover {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+}
+
+.playing__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* logged out of Spotify, which plays only previews: the cover is grayed out under a login link */
+.playing__cover--preview img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.playing__login {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - 8px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.playing__login:hover {
+  background: var(--hover);
+}
+
+/* Spotify's logo in the corner, linking to the track */
+.playing__brand {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
 }
 
 .playing__info {
@@ -769,7 +835,8 @@ button:disabled {
   font-size: 14px;
 }
 
-.playing__close {
+/* the [data-tip] rule makes buttons position: relative, so this needs the extra weight */
+.playing > .playing__close {
   position: absolute;
   top: 8px;
   right: clamp(8px, 2vw, 32px);
@@ -784,21 +851,43 @@ button:disabled {
     column-gap: 14px;
   }
 
-  .playing__embed {
-    width: 144px;
+  .playing__inner {
+    --embed: 144px;
   }
+}
 
-  .playing--spotify .playing__inner {
+/*
+ * checking a song before adding it: the same player as at the bottom of the page, inside a wider
+ * popup. It lays itself out by its own width, so a narrow popup puts the timeline and controls
+ * under the embed.
+ */
+.preview {
+  margin-top: 24px;
+  container-type: inline-size;
+}
+
+.preview .playing__info {
+  padding-right: 0;
+}
+
+.preview .playing__note .link-button {
+  min-height: 0;
+}
+
+@container (max-width: 620px) {
+  .preview .playing__inner {
+    --embed: 200px;
     grid-template-areas:
-      "embed embed"
-      "info info"
+      "embed info"
       "seek seek"
       "controls controls";
+    column-gap: 20px;
   }
+}
 
-  .playing__embed--spotify {
-    width: 100%;
-    margin-bottom: 8px;
+@container (max-width: 440px) {
+  .preview .playing__inner {
+    --embed: 144px;
   }
 }
 
@@ -953,6 +1042,10 @@ dialog.sheet {
     0 0 0 8.5px var(--ink),
     0 30px 80px var(--shadow);
   overflow: auto;
+}
+
+dialog.sheet--wide {
+  width: min(780px, calc(100% - 32px));
 }
 
 dialog.sheet::backdrop {
@@ -1114,6 +1207,15 @@ dialog.sheet::backdrop {
   place-items: center;
   border: 1.5px solid var(--ink);
   background: var(--surface);
+  overflow: hidden;
+}
+
+/* an album cover, or a video's thumbnail cropped square */
+.result__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .result__text {
@@ -1480,6 +1582,173 @@ dialog.sheet::backdrop {
 .choice:has(input:focus-visible) {
   outline: 2px solid var(--hover);
   outline-offset: 3px;
+}
+
+/* ---- choosing what someone can do, and who's on a playlist ---- */
+
+.permissions {
+  margin-top: 24px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.permissions > legend.label {
+  padding: 0;
+}
+
+.permissions .choices {
+  margin-top: 0;
+}
+
+.choice--switch {
+  padding: 0 14px;
+}
+
+.choice__text {
+  white-space: nowrap;
+}
+
+/* The quarter note on ADD SONGS and the quarter rest on REMOVE SONGS stand on the label's
+   baseline and are exactly as tall as its capitals, which are 0.72em in Old Standard TT. In
+   Noto Music the note's ink runs from 0.011em to 1.009em above its baseline and the rest's from
+   0.123em to 0.878em, so each is scaled to 0.72em of ink and lowered by the gap under it. Every
+   length is in em, so the marks follow the label at any size. */
+.choice__mark {
+  font-family: var(--music);
+  line-height: 0;
+  letter-spacing: 0;
+}
+
+.choice__mark--note {
+  font-size: 0.72em;
+  vertical-align: -0.011em;
+  margin-right: 0.83em;
+}
+
+.choice__mark--rest {
+  font-size: 0.95em;
+  vertical-align: -0.123em;
+  margin-right: 0.63em;
+}
+
+.choice:has(input:disabled) {
+  cursor: default;
+}
+
+.choice--unavailable {
+  opacity: 0.4;
+}
+
+.permissions__summary {
+  margin-top: 14px;
+}
+
+.permissions--compact {
+  margin-top: 0;
+}
+
+.permissions--compact .choices {
+  gap: 8px;
+}
+
+.permissions--compact .choice {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+/* on a phone the two switches share a narrow row, so their labels tighten to stay on one line */
+@media (max-width: 480px) {
+  .choice--switch {
+    padding: 0 8px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .permissions--compact .choice {
+    padding: 0 8px;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* a name can be long, so it wraps inside its pill */
+.choices--names {
+  margin-top: 16px;
+}
+
+.choices--names .choice {
+  padding: 6px 14px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.permissions > legend.hint {
+  padding: 0;
+}
+
+.members {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 4px double var(--ink);
+}
+
+/* the name and the remove button (or role) on one line, the owner's switches under them */
+.members__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  min-height: 64px;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid var(--staff);
+}
+
+.members__row > .permissions {
+  grid-column: 1 / -1;
+}
+
+.members__name {
+  min-width: 0;
+  font-family: var(--head);
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+
+.members__you {
+  font-family: var(--body);
+  font-size: 15px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.members__role {
+  font-size: 15px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.members__remove {
+  color: var(--danger);
+}
+
+.pill-button--danger {
+  min-width: 124px;
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-accent);
+  font-size: 16px;
+  letter-spacing: 0.22em;
+}
+
+.pill-button--danger:hover {
+  color: var(--on-accent);
+  border-color: var(--danger);
+  filter: brightness(1.12);
 }
 
 .settings__help {

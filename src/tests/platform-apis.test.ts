@@ -28,75 +28,94 @@ afterEach(() => {
 });
 
 describe("lookupSong on YouTube", () => {
-  it("reads the title and channel from oEmbed, without the API key", async () => {
-    answer(
-      json(200, {
-        title: "The Killers - Mr. Brightside (Official Music Video)",
-        author_name: "TheKillersVEVO",
-      }),
-    );
-    assert.deepStrictEqual(await lookupSong("YOUTUBE", "gGdGFtwCNBE"), {
-      title: "Mr. Brightside",
-      artist: "The Killers",
+  const listed = (title: string, channelTitle: string, duration?: string) => ({
+    items: [{ snippet: { title, channelTitle }, ...(duration ? { contentDetails: { duration } } : {}) }],
+  });
+
+  it("reads the title, channel, and length from videos.list", async () => {
+    answer(json(200, listed("Katy Perry - Roar (Official)", "KatyPerryVEVO", "PT4M30S")));
+    assert.deepStrictEqual(await lookupSong("YOUTUBE", "CevxZvSJLk8"), {
+      title: "Roar",
+      artist: "Katy Perry",
+      duration: 270,
     });
     assert.strictEqual(asked.length, 1);
     const [url] = asked;
-    assert.strictEqual(where(url!), "https://www.youtube.com/oembed");
-    assert.strictEqual(url!.searchParams.get("url"), "https://www.youtube.com/watch?v=gGdGFtwCNBE");
-    assert.strictEqual(url!.searchParams.get("format"), "json");
-    assert.strictEqual(url!.searchParams.has("key"), false);
+    assert.strictEqual(where(url!), "https://www.googleapis.com/youtube/v3/videos");
+    assert.strictEqual(url!.searchParams.get("id"), "CevxZvSJLk8");
+    assert.strictEqual(url!.searchParams.get("part"), "snippet,contentDetails");
   });
 
   it("takes the artist from a Topic channel's name", async () => {
-    answer(json(200, { title: "Mr. Brightside", author_name: "The Killers - Topic" }));
+    answer(json(200, listed("Mr. Brightside", "The Killers - Topic", "PT3M43S")));
     assert.deepStrictEqual(await lookupSong("YOUTUBE", "topicAudio1"), {
       title: "Mr. Brightside",
       artist: "The Killers",
+      duration: 223,
     });
   });
 
-  it("returns null for a video that doesn't exist, without spending quota", async () => {
-    for (const status of [400, 404]) {
-      answer(text(status));
-      assert.strictEqual(await lookupSong("YOUTUBE", "aaaaaaaaaaa"), null);
-      assert.strictEqual(asked.length, 1, `status ${status}`);
-    }
+  it("leaves the length out when the video has none, like a live stream", async () => {
+    answer(json(200, listed("Lofi Radio", "Lofi Girl", "P0D")));
+    assert.deepStrictEqual(await lookupSong("YOUTUBE", "jfKfPfyJRdk"), {
+      title: "Lofi Radio",
+      artist: "Lofi Girl",
+    });
   });
 
-  it("asks videos.list when oEmbed can't describe the video", async () => {
-    // seen live: 401 when embedding is disabled, 403 for a private video, and a 200 with no
-    // title or author_name for an ended live stream. 429 and 503 stand in for oEmbed having trouble.
-    const oembedAnswers = [() => text(401), () => text(403), () => text(429), () => text(503), () => json(200, {})];
-    for (const oembed of oembedAnswers) {
+  it("returns null for a video videos.list doesn't have, such as a removed or private one", async () => {
+    answer(json(200, { items: [] }));
+    assert.strictEqual(await lookupSong("YOUTUBE", "privateVid1"), null);
+    assert.strictEqual(asked.length, 1);
+  });
+
+  it("falls back to oEmbed, without the API key, when videos.list fails", async () => {
+    // out of quota, a missing or bad key, or YouTube having trouble
+    const failures = [
+      () => json(403, { error: { errors: [{ reason: "quotaExceeded" }] } }),
+      () => json(400, { error: { errors: [{ reason: "keyInvalid" }] } }),
+      () => json(503, {}),
+    ];
+    for (const failure of failures) {
       answer(
-        oembed(),
+        failure(),
         json(200, {
-          items: [{ snippet: { title: "Katy Perry - Roar (Official)", channelTitle: "KatyPerryVEVO" } }],
+          title: "The Killers - Mr. Brightside (Official Music Video)",
+          author_name: "TheKillersVEVO",
         }),
       );
-      assert.deepStrictEqual(await lookupSong("YOUTUBE", "CevxZvSJLk8"), {
-        title: "Roar",
-        artist: "Katy Perry",
+      assert.deepStrictEqual(await lookupSong("YOUTUBE", "gGdGFtwCNBE"), {
+        title: "Mr. Brightside",
+        artist: "The Killers",
       });
       assert.strictEqual(asked.length, 2);
-      assert.strictEqual(where(asked[1]!), "https://www.googleapis.com/youtube/v3/videos");
-      assert.strictEqual(asked[1]!.searchParams.get("id"), "CevxZvSJLk8");
+      const oembed = asked[1]!;
+      assert.strictEqual(where(oembed), "https://www.youtube.com/oembed");
+      assert.strictEqual(oembed.searchParams.get("url"), "https://www.youtube.com/watch?v=gGdGFtwCNBE");
+      assert.strictEqual(oembed.searchParams.get("format"), "json");
+      assert.strictEqual(oembed.searchParams.has("key"), false);
     }
   });
 
-  it("returns null when videos.list doesn't have the video either", async () => {
-    answer(text(401), json(200, { items: [] }));
-    assert.strictEqual(await lookupSong("YOUTUBE", "privateVid1"), null);
+  it("returns null when videos.list fails and oEmbed says there's no such video", async () => {
+    for (const status of [400, 404]) {
+      answer(json(503, {}), text(status));
+      assert.strictEqual(await lookupSong("YOUTUBE", "aaaaaaaaaaa"), null, `status ${status}`);
+    }
   });
 
-  it("reports the quota when the fallback has run out of it", async () => {
-    answer(text(401), json(403, { error: { errors: [{ reason: "quotaExceeded" }] } }));
+  it("reports the quota when oEmbed can't describe the video either", async () => {
+    // seen live: oEmbed answers 401 when embedding is disabled and 403 for a private video
+    answer(json(403, { error: { errors: [{ reason: "quotaExceeded" }] } }), text(401));
     await assert.rejects(lookupSong("YOUTUBE", "noEmbedVid1"), RateLimited);
   });
 });
 
 describe("searchSong on YouTube", () => {
   const video = (videoId: string, channelTitle: string) => ({ id: { videoId }, snippet: { channelTitle } });
+  // what videos.list says about each video's length, in any order
+  const lengths = (...videos: Array<[string, string]>) =>
+    json(200, { items: videos.map(([id, duration]) => ({ id, contentDetails: { duration } })) });
 
   it("puts the artist's Topic upload first, then the artist's VEVO upload, then YouTube's order", async () => {
     answer(
@@ -108,12 +127,34 @@ describe("searchSong on YouTube", () => {
           video("liveClip001", "BBC Music"),
         ],
       }),
+      lengths(
+        ["liveClip001", "PT4M2S"],
+        ["topicAudio1", "PT3M43S"],
+        ["gGdGFtwCNBE", "PT3M48S"],
+        ["fanCover001", "PT3M40S"],
+      ),
     );
     assert.deepStrictEqual(await searchSong("YOUTUBE", "Mr. Brightside", "The Killers"), [
-      "topicAudio1",
-      "gGdGFtwCNBE",
-      "fanCover001",
-      "liveClip001",
+      { songId: "topicAudio1", duration: 223 },
+      { songId: "gGdGFtwCNBE", duration: 228 },
+      { songId: "fanCover001", duration: 220 },
+      { songId: "liveClip001", duration: 242 },
+    ]);
+    assert.strictEqual(asked[0]!.searchParams.get("maxResults"), "10");
+    // one videos.list call for every result's length
+    assert.strictEqual(where(asked[1]!), "https://www.googleapis.com/youtube/v3/videos");
+    assert.strictEqual(asked[1]!.searchParams.get("part"), "contentDetails");
+    assert.strictEqual(asked[1]!.searchParams.get("id"), "topicAudio1,gGdGFtwCNBE,fanCover001,liveClip001");
+  });
+
+  it("leaves out the length of a video that has none, like a live stream", async () => {
+    answer(
+      json(200, { items: [video("liveNow0001", "Some Radio"), video("topicAudio1", "The Killers - Topic")] }),
+      lengths(["liveNow0001", "P0D"], ["topicAudio1", "PT3M43S"]),
+    );
+    assert.deepStrictEqual(await searchSong("YOUTUBE", "Mr. Brightside", "The Killers"), [
+      { songId: "topicAudio1", duration: 223 },
+      { songId: "liveNow0001" },
     ]);
   });
 
@@ -128,17 +169,60 @@ describe("searchSong on YouTube", () => {
           video("6-jF5O0FGlg", "s**t kingz - Topic"),
         ],
       }),
+      lengths(
+        ["5N-adb030jI", "PT1M35S"],
+        ["gWju37TZfo0", "PT6M9S"],
+        ["otherTopic1", "PT2M"],
+        ["6-jF5O0FGlg", "PT3M34S"],
+      ),
     );
-    assert.deepStrictEqual(await searchSong("YOUTUBE", "Until Love Overflows", "s**t kingz"), [
-      "6-jF5O0FGlg",
-      "5N-adb030jI",
-      "gWju37TZfo0",
-      "otherTopic1",
-    ]);
+    const found = await searchSong("YOUTUBE", "Until Love Overflows", "s**t kingz");
+    assert.deepStrictEqual(
+      found.map((candidate) => candidate.songId),
+      ["6-jF5O0FGlg", "5N-adb030jI", "gWju37TZfo0", "otherTopic1"],
+    );
   });
 
   it("returns nothing when YouTube finds nothing", async () => {
     answer(json(200, { items: [] }));
     assert.deepStrictEqual(await searchSong("YOUTUBE", "愛が呆れ果てるまで", "s**t kingz"), []);
+    assert.strictEqual(asked.length, 1); // no lengths to ask for
+  });
+
+  it("reports the quota when there's none left to ask for the lengths", async () => {
+    answer(
+      json(200, { items: [video("topicAudio1", "The Killers - Topic")] }),
+      json(403, { error: { errors: [{ reason: "quotaExceeded" }] } }),
+    );
+    await assert.rejects(searchSong("YOUTUBE", "Mr. Brightside", "The Killers"), RateLimited);
+  });
+});
+
+describe("searchSong on Spotify", () => {
+  it("answers each track with its length, skipping holes in the list", async () => {
+    fetchSpy?.mockRestore();
+    asked = [];
+    const fakeFetch = async (input: string | URL | Request) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      asked.push(url);
+      if (url.hostname === "accounts.spotify.com") return json(200, { access_token: "token", expires_in: 3600 });
+      return json(200, {
+        tracks: {
+          items: [
+            { id: "08uHhxF3b1tUi9mmUhKHZj", duration_ms: 199_493 },
+            null,
+            { id: "noLength00000000000000" },
+          ],
+        },
+      });
+    };
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation(fakeFetch as typeof fetch);
+    assert.deepStrictEqual(await searchSong("SPOTIFY", "Maria", "Marni Nixon"), [
+      { songId: "08uHhxF3b1tUi9mmUhKHZj", duration: 199 },
+      { songId: "noLength00000000000000" },
+    ]);
+    const search = asked.find((url) => url.pathname === "/v1/search")!;
+    assert.strictEqual(search.searchParams.get("limit"), "10");
+    assert.strictEqual(search.searchParams.get("q"), "track:Maria artist:Marni Nixon");
   });
 });

@@ -8,6 +8,7 @@ import playlistingSpec from "@design/concepts/Playlisting.md" with { type: "text
 import { BadLink, SongRegisteringConcept, type Song } from "./concepts/SongRegistering.ts";
 import {
   PlaylistingConcept,
+  NotOwner,
   PlaylistExists,
   PlaylistNotFound,
   SongInPlaylist,
@@ -18,7 +19,8 @@ import { MatchingConcept } from "./concepts/Matching.ts";
 import playlistSharingSpec from "@design/concepts/PlaylistSharing.md" with { type: "text" };
 import { PlaylistSharingConcept, SharingDenied } from "./concepts/PlaylistSharing.ts";
 import catalogSearchingSpec from "@design/concepts/CatalogSearching.md" with { type: "text" };
-import { BlankSearch, CatalogSearchingConcept } from "./concepts/CatalogSearching.ts";
+import { BlankSearch, CatalogSearchingConcept, NotASong } from "./concepts/CatalogSearching.ts";
+import type { Platform } from "./link-parsing-utils.ts";
 
 const authenticating = registerConcept({
   class: AuthenticatingConcept,
@@ -48,6 +50,7 @@ const playlisting = registerConcept({
     PLAYLIST_NOT_FOUND: PlaylistNotFound,
     SONG_IN_PLAYLIST: SongInPlaylist,
     SONG_NOT_IN_PLAYLIST: SongNotInPlaylist,
+    NOT_OWNER: NotOwner,
   },
 });
 const matching = registerConcept({
@@ -58,7 +61,7 @@ const matching = registerConcept({
 const catalogSearching = registerConcept({
   class: CatalogSearchingConcept,
   spec: catalogSearchingSpec,
-  refusals: { BLANK_SEARCH: BlankSearch },
+  refusals: { BLANK_SEARCH: BlankSearch, BAD_LINK: NotASong },
 });
 
 export const applicationConceptSet = conceptSet({
@@ -72,6 +75,9 @@ export const applicationConceptSet = conceptSet({
 }, {
   // A playlist keeps a copy of each song's record; its id lets a read get the song's current one.
   songIdOf: ({ song }: { song: Song }) => song._id,
+  // A song from one platform is looked for on the other.
+  otherPlatform: ({ platform }: { platform: Platform }): Platform =>
+    platform === "SPOTIFY" ? "YOUTUBE" : "SPOTIFY",
 });
 
 export const { concepts, computations } = applicationConceptSet;

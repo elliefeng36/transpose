@@ -23,7 +23,7 @@ function build({ db }: TestDb) {
       Authenticating: new AuthenticatingConcept(db),
       Sessioning: new SessioningConcept(),
       Matching: new MatchingConcept(db, async () => []),
-      CatalogSearching: new CatalogSearchingConcept(db, async () => []),
+      CatalogSearching: new CatalogSearchingConcept(db, async () => [], async () => null),
       Playlisting: new PlaylistingConcept(db),
       PlaylistSharing: new PlaylistSharingConcept(db),
       SongRegistering: new SongRegisteringConcept(
@@ -90,7 +90,7 @@ describe("PlaylistSharing", () => {
 
     const invitation = await invite(playlist);
     expect(await sharing._getInvites({ invitee: member })).toEqual([
-      { invite: invitation, playlist, inviter: owner, invitee: member },
+      { invite: invitation, playlist, inviter: owner, invitee: member, canAdd: true, canRemove: false },
     ]);
     expect(
       (await invoke("/playlists/add-song", { playlist, user: member, id })).ok,
@@ -241,5 +241,67 @@ describe("PlaylistSharing", () => {
     expect(await sharing._canView({ playlist, user: owner })).toEqual({
       allowed: true,
     });
+  });
+});
+
+describe("PlaylistSharing permissions and handing over", () => {
+  it("gives the invitee the permissions the invitation names", async () => {
+    const playlist = await create("Permissions by invitation");
+    const sharing = app.concepts.PlaylistSharing;
+    const { invite } = (await sharing.invite({
+      playlist, inviter: owner, invitee: member, canAdd: false, canRemove: true,
+    })) as { invite: string };
+    expect(await sharing._getInvites({ invitee: member })).toContainEqual({
+      invite, playlist, inviter: owner, invitee: member, canAdd: false, canRemove: true,
+    });
+    await sharing.accept({ invite, user: member });
+    expect(await sharing._canAdd({ playlist, user: member })).toEqual({ allowed: false });
+    expect(await sharing._canRemove({ playlist, user: member })).toEqual({ allowed: true });
+    // a member can pass on what they have, and no more
+    expect(
+      await sharing.invite({ playlist, inviter: member, invitee: outsider, canAdd: true, canRemove: false }),
+    ).toMatchObject({ error: "SHARING_DENIED" });
+    expect(
+      await sharing.invite({ playlist, inviter: member, invitee: outsider, canAdd: false, canRemove: true }),
+    ).toEqual({ invite: expect.any(String) });
+  });
+
+  it("hands the share to a member, keeping everyone else, and the playlist follows", async () => {
+    const playlist = await create("Handed over");
+    const sharing = app.concepts.PlaylistSharing;
+    for (const invitee of [member, outsider]) {
+      const { invite } = (await sharing.invite({
+        playlist, inviter: owner, invitee, canAdd: true, canRemove: false,
+      })) as { invite: string };
+      await sharing.accept({ invite, user: invitee });
+    }
+    const denied = { error: "SHARING_DENIED", detail: "Only the owner can hand the playlist to one of its members." };
+    expect(await sharing.transfer({ playlist, owner: member, newOwner: outsider })).toEqual(denied);
+    expect(await sharing.transfer({ playlist, owner, newOwner: "Nobody" })).toEqual(denied);
+
+    await sharing.transfer({ playlist, owner, newOwner: member });
+    await app.whenIdle();
+    expect(await sharing._canView({ playlist, user: owner })).toEqual({ allowed: false });
+    expect(await sharing._getMembers({ playlist })).toEqual([
+      { owner: member, member: outsider, canAdd: true, canRemove: false },
+    ]);
+    expect(await app.concepts.Playlisting._details({ playlist })).toEqual([
+      { title: "Handed over", owner: member },
+    ]);
+    expect(await sharing._canRemove({ playlist, user: member })).toEqual({ allowed: true });
+  });
+
+  it("ends the share when the playlist is deleted", async () => {
+    const playlist = await create("Deleted");
+    const sharing = app.concepts.PlaylistSharing;
+    await sharing.invite({ playlist, inviter: owner, invitee: member, canAdd: true, canRemove: false });
+    expect(await app.concepts.Playlisting.delete({ playlist, owner: member })).toMatchObject({ error: "NOT_OWNER" });
+    await app.concepts.Playlisting.delete({ playlist, owner });
+    await app.whenIdle();
+    expect(await sharing._canView({ playlist, user: owner })).toEqual({ allowed: false });
+    expect(await sharing._getInvites({ invitee: member })).not.toContainEqual(
+      expect.objectContaining({ playlist }),
+    );
+    expect(await app.concepts.Playlisting._details({ playlist })).toEqual([]);
   });
 });
