@@ -1,8 +1,5 @@
-- need to be able to import playlists
-- make it so that
 - make adding songs better ... ? Idk I feel like adding from youtube songs is really not good but maybe that's ok since we added the "add from spotify catalog" thing
-- make it so that the loading song doesn't flicker -- e.g. it appears after 10 ms and then stays for at least a second, or somsething
-- make it so that songs play in the background even if you're not on that page
+- make it so that the loading animation (with the song notes) doesn't flicker -- e.g. it appears after 100 ms and then stays for at least a second, or something
 
 - Sometimes Transpose doesn’t find the songs ? deja vu didn’t work
 - Be able to expand and click to see more meta data before adding a song from spotify
@@ -43,3 +40,8 @@
 
 - I also thing the invites popup is ugly. The title should be left-justified (as it is everywhere else)
   ![alt text](image-2.png)
+
+DONE:
+
+- importing playlists <3
+- make it so that songs play in the background even if you're not on that page

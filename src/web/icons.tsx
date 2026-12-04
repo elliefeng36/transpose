@@ -67,10 +67,42 @@ export const MusicNote = () => (
   </Icon>
 );
 
+/** Spotify's icon, in its own colors: a green disc with three sound waves. */
+export const SpotifyLogo = ({ size = 22 }: { size?: number }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <circle cx="12" cy="12" r="12" fill="#1ED760" />
+    <g fill="none" stroke="#000" strokeLinecap="round">
+      <path d="M5.8 8.6c4-1.2 8.7-.8 12.2 1.3" strokeWidth="2" />
+      <path d="M6.5 12.1c3.3-.9 7.1-.6 9.9 1.1" strokeWidth="1.7" />
+      <path d="M7.2 15.4c2.7-.7 5.6-.5 7.9.9" strokeWidth="1.4" />
+    </g>
+  </svg>
+);
+
 export const UserPlus = () => (
   <Icon>
     <circle cx="9" cy="8" r="4" />
     <path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6" />
+  </Icon>
+);
+
+export const UserMinus = () => (
+  <Icon>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21a7 7 0 0 1 14 0M16 11h6" />
+  </Icon>
+);
+
+export const Users = () => (
+  <Icon>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21a7 7 0 0 1 14 0M16 4.3a4 4 0 0 1 0 7.4M22 21a7 7 0 0 0-4.5-6.5" />
   </Icon>
 );
 

@@ -31,6 +31,7 @@ const BROADWAY: CatalogTrack = {
   artist: 'Andrew Lloyd Webber, "Cats" 1983 Broadway Cast, Betty Buckley',
   album: "Cats (Original Broadway Cast Recording)",
   duration: 321,
+  art: "https://i.scdn.co/image/broadway",
 };
 const HUDSON: CatalogTrack = {
   songId: "3333333333333333333333",
@@ -38,8 +39,21 @@ const HUDSON: CatalogTrack = {
   artist: "Jennifer Hudson",
   album: 'Memory (From The Motion Picture Soundtrack "Cats")',
   duration: 265,
+  art: "https://i.scdn.co/image/hudson",
 };
 let catalogSearches = 0;
+
+// what Spotify and YouTube say about a song, for both SongRegistering and CatalogSearching
+async function lookupSong(platform: string, songId: string) {
+  for (const track of [BROADWAY, HUDSON]) {
+    if (songId === track.songId) {
+      return { title: track.title, artist: track.artist, duration: track.duration };
+    }
+  }
+  return platform === "SPOTIFY"
+    ? { title: "Mr. Brightside", artist: "The Killers", duration: 222 }
+    : { title: "Mr. Brightside", artist: "The Killers" };
+}
 
 let testDb: TestDb | undefined;
 let handler: (request: Request) => Promise<Response>;
@@ -53,31 +67,32 @@ function build({ db }: TestDb) {
       Sessioning: new SessioningConcept(),
       SongRegistering: new SongRegisteringConcept(
         db,
-        async (platform, songId) =>
-          songId === BROADWAY.songId
-            ? {
-                title: BROADWAY.title,
-                artist: BROADWAY.artist,
-                duration: BROADWAY.duration,
-              }
-            : platform === "SPOTIFY"
-              ? {
-                  title: "Mr. Brightside",
-                  artist: "The Killers",
-                  duration: 222,
-                }
-              : { title: "Mr. Brightside", artist: "The Killers" },
+        lookupSong,
         async () => null,
       ),
       Playlisting: new PlaylistingConcept(db),
-      Matching: new MatchingConcept(db, async (platform) =>
-        platform === "YOUTUBE" ? ["gGdGFtwCNBE"] : [],
+      // YouTube has two videos of Jennifer Hudson's "Memory" that are as long as the song, so one
+      // can be rejected, and ranks a music video with a long intro above them, which is too long
+      Matching: new MatchingConcept(db, async (platform, title) =>
+        platform !== "YOUTUBE"
+          ? []
+          : title === HUDSON.title
+            ? [
+                { songId: "hudsonMV001", duration: 312 },
+                { songId: "hudsonVid01", duration: 267 },
+                { songId: "hudsonVid02", duration: 262 },
+              ]
+            : [{ songId: "gGdGFtwCNBE", duration: 223 }],
       ),
       PlaylistSharing: new PlaylistSharingConcept(db),
-      CatalogSearching: new CatalogSearchingConcept(db, async (text) => {
-        catalogSearches++;
-        return text === "memory cats" ? [BROADWAY, HUDSON] : [];
-      }),
+      CatalogSearching: new CatalogSearchingConcept(
+        db,
+        async (text) => {
+          catalogSearches++;
+          return text === "memory cats" ? [BROADWAY, HUDSON] : [];
+        },
+        lookupSong,
+      ),
     },
     composition: {
       Transposing: transposing,
@@ -86,6 +101,9 @@ function build({ db }: TestDb) {
     },
   });
 }
+
+// what an invitation lets the invitee do, as the invite popup starts out
+const ADD_ONLY = { canAdd: true, canRemove: false };
 
 /** One browser: it keeps the session cookie the server sets, as a browser would. */
 function browser() {
@@ -216,16 +234,16 @@ describe("the library endpoints", () => {
     expect((await sam("/playlists/list")).body).toEqual({ playlists: [] });
 
     expect(
-      (await alex("/playlists/invite", { playlist, invitee: "nobody" })).status,
+      (await alex("/playlists/invite", { playlist, invitee: "nobody", ...ADD_ONLY })).status,
     ).toBe(404);
     const {
       body: { invite },
-    } = await alex("/playlists/invite", { playlist, invitee: "sam" });
+    } = await alex("/playlists/invite", { playlist, invitee: "sam", ...ADD_ONLY });
     expect(
-      (await alex("/playlists/invite", { playlist, invitee: "sam" })).status,
+      (await alex("/playlists/invite", { playlist, invitee: "sam", ...ADD_ONLY })).status,
     ).toBe(403);
     expect(
-      (await sam("/playlists/invite", { playlist, invitee: "alex" })).status,
+      (await sam("/playlists/invite", { playlist, invitee: "alex", ...ADD_ONLY })).status,
     ).toBe(403);
 
     expect((await sam("/invites/list")).body).toEqual({
@@ -234,6 +252,8 @@ describe("the library endpoints", () => {
           invite,
           playlist,
           inviter: "alex",
+          canAdd: true,
+          canRemove: false,
           title: "Road Trip",
           owner: "alex",
           members: [],
@@ -249,10 +269,10 @@ describe("the library endpoints", () => {
       password: "jules's password",
     });
     expect(
-      (await sam("/playlists/invite", { playlist, invitee: "jules" })).status,
+      (await sam("/playlists/invite", { playlist, invitee: "jules", ...ADD_ONLY })).status,
     ).toBe(200);
     expect(
-      (await sam("/playlists/invite", { playlist, invitee: "alex" })).status,
+      (await sam("/playlists/invite", { playlist, invitee: "alex", ...ADD_ONLY })).status,
     ).toBe(403);
     expect((await jules("/invites/list")).body.invites).toMatchObject([
       { playlist, inviter: "sam", owner: "alex" },
@@ -450,6 +470,115 @@ describe("the library endpoints", () => {
     ]);
   });
 
+  it("previews a song before it's added, and adds it with the match that was checked", async () => {
+    const avery = browser();
+    const hudson = `https://open.spotify.com/track/${HUDSON.songId}`;
+    expect((await avery("/songs/preview", { link: hudson })).status).toBe(401);
+    await avery("/auth/register", {
+      username: "avery",
+      password: "avery's password",
+    });
+
+    // YouTube's top result is a music video 47 seconds longer than the song, so the match skips it
+    const preview = await avery("/songs/preview", { link: hudson });
+    expect(preview.body).toEqual({
+      song: {
+        platform: "SPOTIFY",
+        songId: HUDSON.songId,
+        url: hudson,
+        title: HUDSON.title,
+        artist: HUDSON.artist,
+        duration: 265,
+      },
+      counterpart: {
+        match: expect.any(String),
+        url: "https://www.youtube.com/watch?v=hudsonVid01",
+      },
+    });
+    // checking a song doesn't bring it into Transpose
+    expect(
+      (await avery("/songs/search", { text: "Jennifer Hudson" })).body,
+    ).toEqual({ songs: [] });
+
+    // the first video is a different song, so the next one takes its place
+    const { match } = preview.body.counterpart;
+    expect(
+      (
+        await avery("/songs/reject-match", {
+          match,
+          songId: "hudsonVid01",
+        })
+      ).body,
+    ).toEqual({
+      counterpart: { match, url: "https://www.youtube.com/watch?v=hudsonVid02" },
+    });
+    // previewing again shows the corrected match
+    expect(
+      (await avery("/songs/preview", { link: hudson })).body.counterpart,
+    ).toEqual({ match, url: "https://www.youtube.com/watch?v=hudsonVid02" });
+
+    // adding the song gives it the video that was checked
+    const {
+      body: { playlist },
+    } = await avery("/playlists/create", { title: "Checked" });
+    const added = await avery("/playlists/add-link", {
+      playlist,
+      link: hudson,
+    });
+    const youtubeLink = {
+      platform: "YOUTUBE",
+      songId: "hudsonVid02",
+      url: "https://www.youtube.com/watch?v=hudsonVid02",
+    };
+    // the search of registered songs answers with whole records, links and all
+    expect(
+      (await avery("/songs/search", { text: "Jennifer Hudson" })).body,
+    ).toEqual({
+      songs: [
+        {
+          song: expect.objectContaining({
+            _id: added.body.song,
+            title: HUDSON.title,
+            links: [youtubeLink],
+          }),
+        },
+      ],
+    });
+
+    // with every candidate rejected, there is no match left
+    expect(
+      (
+        await avery("/songs/reject-match", {
+          match,
+          songId: "hudsonVid02",
+        })
+      ).body,
+    ).toEqual({ counterpart: null });
+
+    // a YouTube link with no length and no Spotify match
+    expect(
+      (await avery("/songs/preview", { link: "https://youtu.be/coverVid002" }))
+        .body,
+    ).toEqual({
+      song: {
+        platform: "YOUTUBE",
+        songId: "coverVid002",
+        url: "https://www.youtube.com/watch?v=coverVid002",
+        title: "Mr. Brightside",
+        artist: "The Killers",
+        duration: 0,
+      },
+      counterpart: null,
+    });
+    expect(
+      (
+        await avery("/songs/preview", {
+          link: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        })
+      ).status,
+    ).toBe(400);
+  });
+
   it("lets an invitee decline", async () => {
     const casey = browser();
     const jordan = browser();
@@ -466,11 +595,152 @@ describe("the library endpoints", () => {
     } = await casey("/playlists/create", { title: "Rain songs!" });
     const {
       body: { invite },
-    } = await casey("/playlists/invite", { playlist, invitee: "jordan" });
+    } = await casey("/playlists/invite", { playlist, invitee: "jordan", ...ADD_ONLY });
     expect((await jordan("/invites/decline", { invite })).body).toEqual({
       invite,
     });
     expect((await jordan("/invites/accept", { invite })).status).toBe(403);
     expect((await jordan("/playlists/list")).body).toEqual({ playlists: [] });
+  });
+
+  it("lets the owner choose what an invitee can do, change it later, and remove a member", async () => {
+    const [owner, listener, editor] = [browser(), browser(), browser()];
+    for (const [call, username] of [[owner, "olive"], [listener, "lee"], [editor, "eden"]] as const) {
+      await call("/auth/register", { username, password: `${username}'s password` });
+    }
+    const {
+      body: { playlist },
+    } = await owner("/playlists/create", { title: "Choir practice" });
+    await owner("/playlists/add-link", { playlist, link: spotifyLink });
+    const [{ song }] = (await owner("/playlists/view", { playlist })).body.page.songs;
+
+    // permissions must be said, as true or false
+    expect((await owner("/playlists/invite", { playlist, invitee: "lee" })).status).toBe(400);
+    expect(
+      (await owner("/playlists/invite", { playlist, invitee: "lee", canAdd: "no", canRemove: false })).status,
+    ).toBe(400);
+
+    // lee can only listen; eden can add and remove
+    const listenOnly = await owner("/playlists/invite", {
+      playlist,
+      invitee: "lee",
+      canAdd: false,
+      canRemove: false,
+    });
+    expect(listenOnly.status).toBe(200);
+    expect((await listener("/invites/list")).body.invites).toMatchObject([
+      { playlist, inviter: "olive", canAdd: false, canRemove: false },
+    ]);
+    await listener("/invites/accept", { invite: listenOnly.body.invite });
+    const editing = await owner("/playlists/invite", {
+      playlist,
+      invitee: "eden",
+      canAdd: true,
+      canRemove: true,
+    });
+    await editor("/invites/accept", { invite: editing.body.invite });
+
+    const page = (await listener("/playlists/view", { playlist })).body.page;
+    expect(page).toMatchObject({
+      canAdd: false,
+      canRemove: false,
+      members: [
+        { member: "lee", canAdd: false, canRemove: false },
+        { member: "eden", canAdd: true, canRemove: true },
+      ],
+    });
+    expect((await listener("/playlists/add-link", { playlist, link: spotifyLink })).status).toBe(403);
+    expect((await listener("/playlists/remove-song", { playlist, id: song._id })).status).toBe(403);
+
+    // a member can't give anyone more than they have
+    const jamie = browser();
+    await jamie("/auth/register", { username: "jamie", password: "jamie's password" });
+    expect(
+      (await listener("/playlists/invite", { playlist, invitee: "jamie", canAdd: true, canRemove: false })).status,
+    ).toBe(403);
+    expect(
+      (await listener("/playlists/invite", { playlist, invitee: "jamie", canAdd: false, canRemove: false })).status,
+    ).toBe(200);
+
+    // only the owner changes permissions
+    const upgrade = { playlist, member: "lee", canAdd: true, canRemove: false };
+    expect((await editor("/playlists/set-permissions", upgrade)).status).toBe(403);
+    expect((await owner("/playlists/set-permissions", upgrade)).body).toEqual({
+      member: "lee",
+      canAdd: true,
+      canRemove: false,
+    });
+    expect((await listener("/playlists/view", { playlist })).body.page).toMatchObject({
+      canAdd: true,
+      canRemove: false,
+    });
+
+    // and only the owner removes members; a removed member loses the playlist
+    expect((await editor("/playlists/remove-member", { playlist, member: "lee" })).status).toBe(403);
+    expect((await owner("/playlists/remove-member", { playlist, member: "lee" })).body).toEqual({
+      removed: "lee",
+    });
+    expect((await listener("/playlists/view", { playlist })).status).toBe(404);
+    expect((await listener("/playlists/list")).body).toEqual({ playlists: [] });
+    expect((await owner("/playlists/remove-member", { playlist, member: "lee" })).status).toBe(403);
+    expect((await owner("/playlists/remove-member", { playlist, member: "olive" })).status).toBe(403);
+  });
+
+  it("lets members leave, hands a shared playlist to a new owner, and deletes it when the last person does", async () => {
+    const [first, second, third] = [browser(), browser(), browser()];
+    for (const [call, username] of [[first, "fern"], [second, "sage"], [third, "thyme"]] as const) {
+      await call("/auth/register", { username, password: `${username}'s password` });
+    }
+    const {
+      body: { playlist },
+    } = await first("/playlists/create", { title: "Herb garden" });
+    for (const [call, username] of [[second, "sage"], [third, "thyme"]] as const) {
+      const { body } = await first("/playlists/invite", { playlist, invitee: username, ...ADD_ONLY });
+      await call("/invites/accept", { invite: body.invite });
+    }
+    const pendingFriend = browser();
+    await pendingFriend("/auth/register", { username: "basil", password: "basil's password" });
+    await first("/playlists/invite", { playlist, invitee: "basil", ...ADD_ONLY });
+
+    // a member leaves: the playlist goes from their list and stays for everyone else
+    expect((await third("/playlists/leave", { playlist })).body).toEqual({ left: true });
+    expect((await third("/playlists/list")).body).toEqual({ playlists: [] });
+    expect((await third("/playlists/leave", { playlist })).status).toBe(403);
+    // the owner can't just leave, or delete a playlist someone else is on
+    expect((await first("/playlists/leave", { playlist })).status).toBe(403);
+    expect(await first("/playlists/delete", { playlist })).toEqual({ status: 409, body: { error: "CONFLICT" } });
+    expect((await second("/playlists/delete", { playlist })).status).toBe(403);
+
+    // so the owner hands it to a member, and leaves
+    expect((await first("/playlists/hand-over", { playlist, newOwner: "thyme" })).status).toBe(403);
+    expect((await second("/playlists/hand-over", { playlist, newOwner: "sage" })).status).toBe(403);
+    expect((await first("/playlists/hand-over", { playlist, newOwner: "sage" })).body).toEqual({
+      owner: "sage",
+    });
+    expect((await first("/playlists/list")).body).toEqual({ playlists: [] });
+    expect((await first("/playlists/view", { playlist })).status).toBe(404);
+    expect((await second("/playlists/view", { playlist })).body.page).toMatchObject({
+      owner: "sage",
+      canAdd: true,
+      canRemove: true,
+      members: [],
+    });
+    // the invitation fern sent still stands
+    expect((await pendingFriend("/invites/list")).body.invites).toMatchObject([
+      { playlist, inviter: "fern", owner: "sage" },
+    ]);
+
+    // sage is the last one on it, so deleting it ends it for good
+    expect((await first("/playlists/delete", { playlist })).status).toBe(403);
+    expect((await second("/playlists/delete", { playlist })).body).toEqual({ deleted: true });
+    expect((await second("/playlists/list")).body).toEqual({ playlists: [] });
+    expect((await second("/playlists/view", { playlist })).status).toBe(404);
+    expect((await pendingFriend("/invites/list")).body).toEqual({ invites: [] });
+    expect((await second("/playlists/delete", { playlist })).status).toBe(403);
+    // its title is free again
+    expect((await second("/playlists/create", { title: "Herb garden" })).status).toBe(200);
+
+    expect((await browser()("/playlists/delete", { playlist })).status).toBe(401);
+    expect((await browser()("/playlists/hand-over", { playlist, newOwner: "sage" })).status).toBe(401);
   });
 });

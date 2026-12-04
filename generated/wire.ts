@@ -82,6 +82,8 @@ export type TransposeWire = {
     };
     output: {
       "invites": {
+        "canAdd": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["canAdd"]>>;
+        "canRemove": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["canRemove"]>>;
         "invite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["invite"]>>;
         "inviter": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["inviter"]>>;
         "members": {
@@ -128,8 +130,31 @@ export type TransposeWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "PLAYLIST_EXISTS" | "SHARING_DENIED" };
   };
+  "/playlists/delete": {
+    input: {
+      "playlist": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Playlisting"]["delete"]>[0], ["playlist"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Playlisting"]["_isOwner"]>[0], ["playlist"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+    };
+    output: {
+      "deleted": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_OWNER" | "NOT_SIGNED_IN" | "PLAYLIST_SHARED" | "SHARING_DENIED" };
+  };
+  "/playlists/hand-over": {
+    input: {
+      "newOwner": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["transfer"]>[0], ["newOwner"]>>;
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["transfer"]>[0], ["playlist"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+    };
+    output: {
+      "owner": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["transfer"]>[0], ["newOwner"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_OWNER" | "NOT_SIGNED_IN" | "SHARING_DENIED" };
+  };
   "/playlists/invite": {
     input: {
+      "canAdd": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["canAdd"]>>;
+      "canRemove": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["canRemove"]>>;
       "invitee": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["invitee"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["_registered"]>[0], ["username"]>]>>;
       "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["playlist"]>>;
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
@@ -138,6 +163,16 @@ export type TransposeWire = {
       "invite": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>>, ["invite"]>>;
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "NO_SUCH_USER" | "SHARING_DENIED" };
+  };
+  "/playlists/leave": {
+    input: {
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["leave"]>[0], ["playlist"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+    };
+    output: {
+      "left": true;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "SHARING_DENIED" };
   };
   "/playlists/list": {
     input: {
@@ -155,6 +190,17 @@ export type TransposeWire = {
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
   };
+  "/playlists/remove-member": {
+    input: {
+      "member": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["removeMember"]>[0], ["member"]>>;
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["removeMember"]>[0], ["playlist"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+    };
+    output: {
+      "removed": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["removeMember"]>[0], ["member"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "SHARING_DENIED" };
+  };
   "/playlists/remove-song": {
     input: {
       "id": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Playlisting"]["_getStoredSong"]>[0], ["id"]>>;
@@ -165,6 +211,21 @@ export type TransposeWire = {
       "removed": true;
     };
     error: { error: AppWideError | "CANNOT_REMOVE" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "PLAYLIST_NOT_FOUND" | "SONG_MISSING" | "SONG_NOT_IN_PLAYLIST" };
+  };
+  "/playlists/set-permissions": {
+    input: {
+      "canAdd": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canAdd"]>>;
+      "canRemove": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canRemove"]>>;
+      "member": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["member"]>>;
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["playlist"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+    };
+    output: {
+      "canAdd": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canAdd"]>>;
+      "canRemove": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canRemove"]>>;
+      "member": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["member"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "SHARING_DENIED" };
   };
   "/playlists/view": {
     input: {
@@ -202,6 +263,41 @@ export type TransposeWire = {
     };
     error: { error: AppWideError | "BAD_LINK" | "CANNOT_ADD" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "SONG_MISSING" };
   };
+  "/songs/preview": {
+    input: {
+      "link": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["lookup"]>[0], ["link"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+    };
+    output: {
+      "counterpart": {
+        "match": Jsonify<AllOf<[AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["find"]>>, ["match"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>[0], ["match"]>]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>>>, ["url"]>>;
+      } | null;
+      "song": {
+        "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["artist"]>>;
+        "duration": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["duration"]>>;
+        "platform": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["platform"]>>;
+        "songId": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["songId"]>>;
+        "title": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["title"]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["url"]>>;
+      } | null;
+    };
+    error: { error: AppWideError | "BAD_LINK" | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
+  "/songs/reject-match": {
+    input: {
+      "match": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>[0], ["match"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
+      "songId": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>[0], ["songId"]>>;
+    };
+    output: {
+      "counterpart": {
+        "match": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>[0], ["match"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>>, ["match"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>[0], ["match"]>]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>>>, ["url"]>>;
+      } | null;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
   "/songs/search": {
     input: {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["_active"]>[0], ["session"]>>;
@@ -209,10 +305,7 @@ export type TransposeWire = {
     };
     output: {
       "songs": {
-        "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["artist"]>>;
-        "platform": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["platform"]>>;
-        "song": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["song"]>>;
-        "title": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["title"]>>;
+        "song": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_record"]>>>, ["song"]>>;
       }[];
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
@@ -225,6 +318,7 @@ export type TransposeWire = {
     output: {
       "tracks": {
         "album": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["album"]>>;
+        "art": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["art"]>>;
         "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["artist"]>>;
         "duration": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["duration"]>>;
         "songId": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["songId"]>>;
@@ -295,6 +389,8 @@ export type TransposeWireHttp = {
     input: Record<string, never>;
     output: {
       "invites": {
+        "canAdd": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["canAdd"]>>;
+        "canRemove": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["canRemove"]>>;
         "invite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["invite"]>>;
         "inviter": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["_getInvites"]>>>, ["inviter"]>>;
         "members": {
@@ -338,8 +434,29 @@ export type TransposeWireHttp = {
     };
     error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
+  "/playlists/delete": {
+    input: {
+      "playlist": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Playlisting"]["delete"]>[0], ["playlist"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Playlisting"]["_isOwner"]>[0], ["playlist"]>]>>;
+    };
+    output: {
+      "deleted": true;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/playlists/hand-over": {
+    input: {
+      "newOwner": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["transfer"]>[0], ["newOwner"]>>;
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["transfer"]>[0], ["playlist"]>>;
+    };
+    output: {
+      "owner": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["transfer"]>[0], ["newOwner"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
   "/playlists/invite": {
     input: {
+      "canAdd": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["canAdd"]>>;
+      "canRemove": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["canRemove"]>>;
       "invitee": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["invitee"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Authenticating"]["_registered"]>[0], ["username"]>]>>;
       "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>[0], ["playlist"]>>;
     };
@@ -347,6 +464,15 @@ export type TransposeWireHttp = {
       "invite": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["invite"]>>, ["invite"]>>;
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/playlists/leave": {
+    input: {
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["leave"]>[0], ["playlist"]>>;
+    };
+    output: {
+      "left": true;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
   "/playlists/list": {
     input: Record<string, never>;
@@ -362,6 +488,16 @@ export type TransposeWireHttp = {
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
+  "/playlists/remove-member": {
+    input: {
+      "member": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["removeMember"]>[0], ["member"]>>;
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["removeMember"]>[0], ["playlist"]>>;
+    };
+    output: {
+      "removed": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["removeMember"]>[0], ["member"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
   "/playlists/remove-song": {
     input: {
       "id": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Playlisting"]["_getStoredSong"]>[0], ["id"]>>;
@@ -371,6 +507,20 @@ export type TransposeWireHttp = {
       "removed": true;
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/playlists/set-permissions": {
+    input: {
+      "canAdd": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canAdd"]>>;
+      "canRemove": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canRemove"]>>;
+      "member": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["member"]>>;
+      "playlist": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["playlist"]>>;
+    };
+    output: {
+      "canAdd": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canAdd"]>>;
+      "canRemove": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["canRemove"]>>;
+      "member": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["PlaylistSharing"]["setPermissions"]>[0], ["member"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
   };
   "/playlists/view": {
     input: {
@@ -406,16 +556,46 @@ export type TransposeWireHttp = {
     };
     error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
+  "/songs/preview": {
+    input: {
+      "link": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["lookup"]>[0], ["link"]>>;
+    };
+    output: {
+      "counterpart": {
+        "match": Jsonify<AllOf<[AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["find"]>>, ["match"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>[0], ["match"]>]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>>>, ["url"]>>;
+      } | null;
+      "song": {
+        "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["artist"]>>;
+        "duration": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["duration"]>>;
+        "platform": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["platform"]>>;
+        "songId": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["songId"]>>;
+        "title": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["title"]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_lookup"]>>>, ["url"]>>;
+      } | null;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/songs/reject-match": {
+    input: {
+      "match": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>[0], ["match"]>>;
+      "songId": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>[0], ["songId"]>>;
+    };
+    output: {
+      "counterpart": {
+        "match": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>[0], ["match"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["reject"]>>, ["match"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>[0], ["match"]>]>>;
+        "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_url"]>>>, ["url"]>>;
+      } | null;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
   "/songs/search": {
     input: {
       "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>[0], ["text"]>>;
     };
     output: {
       "songs": {
-        "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["artist"]>>;
-        "platform": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["platform"]>>;
-        "song": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["song"]>>;
-        "title": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_search"]>>>, ["title"]>>;
+        "song": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["SongRegistering"]["_record"]>>>, ["song"]>>;
       }[];
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
@@ -427,6 +607,7 @@ export type TransposeWireHttp = {
     output: {
       "tracks": {
         "album": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["album"]>>;
+        "art": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["art"]>>;
         "artist": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["artist"]>>;
         "duration": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["duration"]>>;
         "songId": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["CatalogSearching"]["_results"]>>>, ["songId"]>>;

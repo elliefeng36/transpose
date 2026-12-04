@@ -208,6 +208,7 @@ function Library({
           <PlaylistPage
             key={route.id}
             id={route.id}
+            account={account}
             defaultPlayer={player}
             playback={playback}
           />

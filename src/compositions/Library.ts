@@ -14,6 +14,11 @@ import {
   inviteeInput,
   inviteInput,
   linkInput,
+  memberInput,
+  newOwnerInput,
+  permissionsInput,
+  previewInput,
+  rejectMatchInput,
   songLinkInput,
   playlistInput,
   searchInput,
@@ -22,7 +27,8 @@ import {
   titleInput,
 } from "./validators.ts";
 
-const { Authenticating, CatalogSearching, Playlisting, PlaylistSharing, Sessioning, SongRegistering } = concepts;
+const { Authenticating, CatalogSearching, Matching, Playlisting, PlaylistSharing, Sessioning, SongRegistering } =
+  concepts;
 
 // ---- reading ----
 
@@ -135,16 +141,16 @@ const CreatePlaylistSignedOut = endpoint(
 
 // ---- songs ----
 
-/** Registered songs whose title or artist contains the text. */
+/**
+ * Registered songs whose title or artist contains the text, each as its whole record, so the
+ * browser has its links on both platforms to show its cover and play it before adding it.
+ */
 const SongSearch = former(
   "the registered songs matching (text)",
-  ({ text }, { song, platform, title, artist }) =>
-    each(SongRegistering._search({ text }).is({ song, platform, title, artist })).form({
-      song,
-      platform,
-      title,
-      artist,
-    }),
+  ({ text }, { id, song }) =>
+    each(SongRegistering._search({ text }).is({ song: id }))
+      .where(SongRegistering._record({ id }).is({ song }))
+      .form({ song }),
 );
 
 const SearchSongs = endpoint(
@@ -164,14 +170,15 @@ const SearchSongs = endpoint(
 /** The Spotify tracks a catalog search found, best first, each with the link that adds it. */
 const SpotifyResults = former(
   "the Spotify tracks (search) found",
-  ({ search }, { songId, url, title, artist, album, duration }) =>
-    each(CatalogSearching._results({ search }).is({ songId, url, title, artist, album, duration })).form({
+  ({ search }, { songId, url, title, artist, album, duration, art }) =>
+    each(CatalogSearching._results({ search }).is({ songId, url, title, artist, album, duration, art })).form({
       songId,
       url,
       title,
       artist,
       album,
       duration,
+      art,
     }),
 );
 
@@ -189,6 +196,75 @@ const SearchSpotify = endpoint(
         .named("search"),
     ),
   { input: { required: ["session", "text"] }, validators: { input: searchInput } },
+);
+
+/** The link Matching chose on the other platform, and the match it came from; none when it found nothing. */
+const Counterpart = former(
+  "the link (match) chose",
+  ({ match }, { url }) => where(Matching._url({ match }).is({ url })).form({ match, url }),
+).optional();
+
+/** The song a lookup found, with the original link for it. */
+const LookedUp = former(
+  "the song (lookup) found",
+  ({ lookup }, { platform, songId, url, title, artist, duration }) =>
+    where(CatalogSearching._lookup({ lookup }).is({ platform, songId, url, title, artist, duration })).form({
+      platform,
+      songId,
+      url,
+      title,
+      artist,
+      duration,
+    }),
+).optional();
+
+// Someone can check a song before adding it. CatalogSearching says which song the link names
+// without registering it, and Matching looks for that song on the other platform. Adding the song
+// afterwards registers the link, and the Transposing reactions ask Matching the same question,
+// which it answers from memory, so the song gets the counterpart that was shown here. Both pass
+// the same length (from the same platform lookup), so Matching checks it the same way and the
+// question is the same. The lookup's answer is read again in the later stage, so the signed-out
+// answer is a separate declaration.
+const PreviewLink = endpoint(
+  "/songs/preview",
+  ({ session, link, lookup, platform, title, artist, duration, other, match }) =>
+    receive({ session, link })
+      .where(Sessioning._active({ session }))
+      .then(CatalogSearching.lookup({ link }).responds({ lookup }))
+      .then(
+        where(
+          CatalogSearching._lookup({ lookup }).is({ platform, title, artist, duration }),
+          compute(computations.otherPlatform, { platform }, other),
+        )
+          .then(Matching.find({ platform: other, title, artist, duration }).responds({ match }))
+          .then(respond({ song: LookedUp({ lookup }), counterpart: Counterpart({ match }) })),
+      ),
+  { input: { required: ["session", "link"] }, validators: { input: previewInput } },
+);
+
+const PreviewLinkSignedOut = endpoint(
+  "/songs/preview",
+  ({ session, link }) =>
+    receive({ session, link })
+      .where(no(Sessioning._active({ session })))
+      .then(respond({ error: "NOT_SIGNED_IN" })),
+);
+
+// "That's not the same song." Matching moves on to the next candidate its search found, without
+// searching again, and answers with the new counterpart, or none when every one was rejected.
+const RejectMatch = endpoint(
+  "/songs/reject-match",
+  ({ session, match, songId }) =>
+    receive({ session, match, songId }).then(
+      where(no(Sessioning._active({ session })))
+        .then(respond({ error: "NOT_SIGNED_IN" }))
+        .named("signed-out"),
+      where(Sessioning._active({ session }))
+        .then(Matching.reject({ match, songId }).responds({ match }))
+        .then(respond({ counterpart: Counterpart({ match }) }))
+        .named("reject"),
+    ),
+  { input: { required: ["session", "match", "songId"] }, validators: { input: rejectMatchInput } },
 );
 
 const AddSong = endpoint(
@@ -336,21 +412,26 @@ const RemoveSong = endpoint(
 
 // ---- sharing ----
 
-/** Each pending invitation for the account, with the playlist it is for and who is already on it. */
+/**
+ * Each pending invitation for the account: the playlist it is for, what it would let them do,
+ * and who is already on it.
+ */
 const Invitations = former(
   "the invitations waiting for (user)",
-  ({ user }, { invite, playlist, inviter, title, owner, member, canAdd, canRemove }) =>
-    each(PlaylistSharing._getInvites({ invitee: user }).is({ invite, playlist, inviter }))
+  ({ user }, { invite, playlist, inviter, canAdd, canRemove, title, owner, member, memberAdds, memberRemoves }) =>
+    each(PlaylistSharing._getInvites({ invitee: user }).is({ invite, playlist, inviter, canAdd, canRemove }))
       .where(Playlisting._details({ playlist }).is({ title, owner }))
       .form({
         invite,
         playlist,
         inviter,
+        canAdd,
+        canRemove,
         title,
         owner,
         members: each(
-          PlaylistSharing._getMembers({ playlist }).is({ member, canAdd, canRemove }),
-        ).form({ member, canAdd, canRemove }),
+          PlaylistSharing._getMembers({ playlist }).is({ member, canAdd: memberAdds, canRemove: memberRemoves }),
+        ).form({ member, canAdd: memberAdds, canRemove: memberRemoves }),
       }),
 );
 
@@ -368,12 +449,14 @@ const ListInvites = endpoint(
   { input: { required: ["session"] }, validators: { input: sessionOnlyInput } },
 );
 
-// Invitations go to accounts by username. PlaylistSharing decides whether the inviter may
-// invite them (only the owner may, and not someone already on the playlist or invited).
+// Invitations go to accounts by username, and say whether the invitee may add songs and whether
+// they may remove them. PlaylistSharing decides whether the inviter may invite them: the owner
+// and members may, but not someone already on the playlist or invited, and a member can't give
+// a permission they don't have.
 const InviteMember = endpoint(
   "/playlists/invite",
-  ({ session, user, playlist, invitee, invite }) =>
-    receive({ session, playlist, invitee }).then(
+  ({ session, user, playlist, invitee, canAdd, canRemove, invite }) =>
+    receive({ session, playlist, invitee, canAdd, canRemove }).then(
       where(no(Sessioning._active({ session })))
         .then(respond({ error: "NOT_SIGNED_IN" }))
         .named("signed-out"),
@@ -387,11 +470,14 @@ const InviteMember = endpoint(
         Sessioning._active({ session }).is({ subject: user }),
         Authenticating._registered({ username: invitee }).is({ registered: true }),
       )
-        .then(PlaylistSharing.invite({ playlist, inviter: user, invitee }).responds({ invite }))
+        .then(PlaylistSharing.invite({ playlist, inviter: user, invitee, canAdd, canRemove }).responds({ invite }))
         .then(respond({ invite }))
         .named("invite"),
     ),
-  { input: { required: ["session", "playlist", "invitee"] }, validators: { input: inviteeInput } },
+  {
+    input: { required: ["session", "playlist", "invitee", "canAdd", "canRemove"] },
+    validators: { input: inviteeInput },
+  },
 );
 
 const AcceptInvite = endpoint(
@@ -424,9 +510,160 @@ const DeclineInvite = endpoint(
   { input: { required: ["session", "invite"] }, validators: { input: inviteInput } },
 );
 
+// ---- managing members, leaving, and deleting ----
+
+// Only the owner may change what a member can do, or remove them; PlaylistSharing refuses anyone else.
+const SetPermissions = endpoint(
+  "/playlists/set-permissions",
+  ({ session, user, playlist, member, canAdd, canRemove }) =>
+    receive({ session, playlist, member, canAdd, canRemove }).then(
+      where(no(Sessioning._active({ session })))
+        .then(respond({ error: "NOT_SIGNED_IN" }))
+        .named("signed-out"),
+      where(Sessioning._active({ session }).is({ subject: user }))
+        .then(PlaylistSharing.setPermissions({ playlist, owner: user, member, canAdd, canRemove }))
+        .then(respond({ member, canAdd, canRemove }))
+        .named("set"),
+    ),
+  {
+    input: { required: ["session", "playlist", "member", "canAdd", "canRemove"] },
+    validators: { input: permissionsInput },
+  },
+);
+
+const RemoveMember = endpoint(
+  "/playlists/remove-member",
+  ({ session, user, playlist, member }) =>
+    receive({ session, playlist, member }).then(
+      where(no(Sessioning._active({ session })))
+        .then(respond({ error: "NOT_SIGNED_IN" }))
+        .named("signed-out"),
+      where(Sessioning._active({ session }).is({ subject: user }))
+        .then(PlaylistSharing.removeMember({ playlist, owner: user, member }))
+        .then(respond({ removed: member }))
+        .named("remove"),
+    ),
+  { input: { required: ["session", "playlist", "member"] }, validators: { input: memberInput } },
+);
+
+// A member who leaves loses the playlist from their list; the owner and everyone else keep it.
+// The owner can't leave this way, since a playlist always has an owner: they hand it over instead.
+const LeavePlaylist = endpoint(
+  "/playlists/leave",
+  ({ session, user, playlist }) =>
+    receive({ session, playlist }).then(
+      where(no(Sessioning._active({ session })))
+        .then(respond({ error: "NOT_SIGNED_IN" }))
+        .named("signed-out"),
+      where(Sessioning._active({ session }).is({ subject: user }))
+        .then(PlaylistSharing.leave({ playlist, member: user }))
+        .then(respond({ left: true }))
+        .named("leave"),
+    ),
+  { input: { required: ["session", "playlist"] }, validators: { input: playlistInput } },
+);
+
+// The owner of a playlist others are on leaves it by handing it to one of them. The
+// SharingPlaylists reaction makes the new owner the playlist's owner too, so the answer waits
+// for it. Waiting needs a whole endpoint chain, so the signed-out answer is a separate declaration.
+const HandOverPlaylist = endpoint(
+  "/playlists/hand-over",
+  ({ session, user, playlist, newOwner }) =>
+    receive({ session, playlist, newOwner })
+      .where(Sessioning._active({ session }).is({ subject: user }))
+      .then(PlaylistSharing.transfer({ playlist, owner: user, newOwner }))
+      .afterFlowSettles()
+      .then(respond({ owner: newOwner })),
+  { input: { required: ["session", "playlist", "newOwner"] }, validators: { input: newOwnerInput } },
+);
+
+const HandOverPlaylistSignedOut = endpoint(
+  "/playlists/hand-over",
+  ({ session, playlist, newOwner }) =>
+    receive({ session, playlist, newOwner })
+      .where(no(Sessioning._active({ session })))
+      .then(respond({ error: "NOT_SIGNED_IN" })),
+);
+
+// The owner deletes a playlist no one else is on, for good. A playlist with members has to be
+// handed over instead, so no one loses a playlist they're on. The SharingPlaylists reaction ends
+// the share, and its pending invitations, so the answer waits for it.
+const DeletePlaylist = endpoint(
+  "/playlists/delete",
+  ({ session, user, playlist }) =>
+    receive({ session, playlist })
+      .where(
+        Sessioning._active({ session }).is({ subject: user }),
+        Playlisting._isOwner({ playlist, user }).is({ allowed: true }),
+        no(PlaylistSharing._getMembers({ playlist })),
+      )
+      .then(Playlisting.delete({ playlist, owner: user }))
+      .afterFlowSettles()
+      .then(respond({ deleted: true })),
+  { input: { required: ["session", "playlist"] }, validators: { input: playlistInput } },
+);
+
+const DeletePlaylistShared = endpoint(
+  "/playlists/delete",
+  ({ session, user, playlist }) =>
+    receive({ session, playlist })
+      .where(
+        Sessioning._active({ session }).is({ subject: user }),
+        Playlisting._isOwner({ playlist, user }).is({ allowed: true }),
+        PlaylistSharing._getMembers({ playlist }),
+      )
+      .then(respond({ error: "PLAYLIST_SHARED" })),
+);
+
+const DeletePlaylistDenied = endpoint(
+  "/playlists/delete",
+  ({ session, user, playlist }) =>
+    receive({ session, playlist })
+      .where(
+        Sessioning._active({ session }).is({ subject: user }),
+        Playlisting._isOwner({ playlist, user }).is({ allowed: false }),
+      )
+      .then(respond({ error: "NOT_OWNER" })),
+);
+
+const DeletePlaylistSignedOut = endpoint(
+  "/playlists/delete",
+  ({ session, playlist }) =>
+    receive({ session, playlist })
+      .where(no(Sessioning._active({ session })))
+      .then(respond({ error: "NOT_SIGNED_IN" })),
+);
+
 export const composition = {
   Reading: { ListPlaylists, ViewPlaylist, Playlists, PlaylistPage },
   Creating: { CreatePlaylist, CreatePlaylistSignedOut },
-  Songs: { SearchSongs, SongSearch, SearchSpotify, SpotifyResults, AddSong, AddLink, AddLinkSignedOut, AddLinkDenied, AddPlatformLink, RemoveSong },
+  Songs: {
+    SearchSongs,
+    SongSearch,
+    SearchSpotify,
+    SpotifyResults,
+    PreviewLink,
+    PreviewLinkSignedOut,
+    LookedUp,
+    RejectMatch,
+    Counterpart,
+    AddSong,
+    AddLink,
+    AddLinkSignedOut,
+    AddLinkDenied,
+    AddPlatformLink,
+    RemoveSong,
+  },
   Sharing: { ListInvites, Invitations, InviteMember, AcceptInvite, DeclineInvite },
+  Managing: {
+    SetPermissions,
+    RemoveMember,
+    LeavePlaylist,
+    HandOverPlaylist,
+    HandOverPlaylistSignedOut,
+    DeletePlaylist,
+    DeletePlaylistShared,
+    DeletePlaylistDenied,
+    DeletePlaylistSignedOut,
+  },
 };

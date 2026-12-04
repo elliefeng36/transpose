@@ -6,7 +6,7 @@ Store songs, allowing different users to add to and delete songs from them.
 
 ## Principle
 
-A user creates a playlist and becomes its owner. Other users, which may or may not include the playlist owner, can then add or remove songs from the playlist freely.
+A user creates a playlist and becomes its owner. Other users, which may or may not include the playlist owner, can then add or remove songs from the playlist freely. The owner can hand the playlist to someone else, who becomes its owner, or delete it, which frees its title.
 
 ## Types
 
@@ -65,6 +65,24 @@ removeSong(playlist: Playlist, song: Song): returns (song: Song)
     then
         remove this song from the playlist
         returns song
+
+delete(playlist: Playlist, owner: User): returns (playlist: Playlist)
+    where this playlist exists and owner owns it
+    then
+        remove the playlist and its songs
+        returns playlist
+    where this playlist does not exist or owner does not own it
+    then
+        refuses NOT_OWNER "Only the playlist's owner can do that."
+
+transfer(playlist: Playlist, owner: User, newOwner: User): returns (playlist: Playlist)
+    where this playlist exists and owner owns it
+    then
+        make newOwner the playlist's owner
+        returns playlist
+    where this playlist does not exist or owner does not own it
+    then
+        refuses NOT_OWNER "Only the playlist's owner can do that."
 ```
 
 ## Queries
@@ -82,7 +100,7 @@ _getStoredSong (playlist: Playlist, id: String) : optional (song: Song)
     The stored song with this ID in the playlist.
 
 _isOwner (playlist: Playlist, user: User) : one (allowed: Flag)
-    That user created the playlist, including when sharing has stopped.
+    That user owns the playlist: its creator, or whoever it was last handed to.
 
 _getSongsAddedByUser(user: User, playlist: Playlist) : many (song: Song)
     The set of songs in the playlist added by this user. No rows when there are none.

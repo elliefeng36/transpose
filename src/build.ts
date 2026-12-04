@@ -43,7 +43,7 @@ export function buildApplicationOn(
       Playlisting: new PlaylistingConcept(database),
       Matching: new MatchingConcept(database, searchSong),
       PlaylistSharing: new PlaylistSharingConcept(database),
-      CatalogSearching: new CatalogSearchingConcept(database, searchCatalog),
+      CatalogSearching: new CatalogSearchingConcept(database, searchCatalog, lookupSong),
     },
     composition: { Transposing: transposing, SharingPlaylists: sharingPlaylists, ...composition },
     // without this a failure only shows up as INTERNAL_ERROR

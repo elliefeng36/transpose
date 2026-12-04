@@ -1,6 +1,6 @@
 // The Spotify and YouTube calls, lifted from src/tests/api-tests.ts.
 import { SlowDown, type CatalogTrack } from "./concepts/CatalogSearching.ts";
-import { RateLimited } from "./concepts/Matching.ts";
+import { RateLimited, type Candidate } from "./concepts/Matching.ts";
 import { originalLink, type Platform } from "./link-parsing-utils.ts";
 
 const SPOTIFY_CLIENT_ID = process.env["SPOTIFY_CLIENT_ID"] ?? "";
@@ -100,10 +100,23 @@ export function cleanYoutubeDetails(videoTitle: string, channel: string): SongDe
   return { title, artist };
 }
 
-// oEmbed needs no API key and uses no quota. It answers 404 for a removed video and 400 for
-// an id that can't exist. Whatever else it can't describe (embedding disabled, a private
-// video, an ended live stream, a hiccup) goes to videos.list, which costs 1 unit.
+// videos.list costs 1 unit and is the only way to get a video's length, which Matching uses to
+// check the song it finds on Spotify. It has no row for a removed or private video. When it
+// fails, quota included, oEmbed still gives the title and channel with no key or quota, just no
+// length; oEmbed answers 404 for a removed video and 400 for an id that can't exist.
 async function lookupYoutubeVideo(videoId: string): Promise<SongDetails | null> {
+  let failure: unknown;
+  try {
+    const body = await callYoutube("/videos", { part: "snippet,contentDetails", id: videoId });
+    const video = body.items?.[0];
+    if (video === undefined) return null;
+    const details = cleanYoutubeDetails(video.snippet.title, video.snippet.channelTitle);
+    const duration = isoDurationSeconds(video.contentDetails?.duration);
+    if (duration !== undefined) details.duration = duration;
+    return details;
+  } catch (error) {
+    failure = error;
+  }
   const url = new URL("https://www.youtube.com/oembed");
   url.searchParams.set("url", originalLink("YOUTUBE", videoId));
   url.searchParams.set("format", "json");
@@ -116,14 +129,21 @@ async function lookupYoutubeVideo(videoId: string): Promise<SongDetails | null> 
   } else if (response.status === 400 || response.status === 404) {
     return null; // no such video
   }
-  // contentDetails costs nothing extra and gives the length, which oEmbed doesn't report
-  const body = await callYoutube("/videos", { part: "snippet,contentDetails", id: videoId });
-  const video = body.items?.[0];
-  if (video === undefined) return null;
-  const details = cleanYoutubeDetails(video.snippet.title, video.snippet.channelTitle);
-  const duration = isoDurationSeconds(video.contentDetails?.duration);
-  if (duration !== undefined) details.duration = duration;
-  return details;
+  throw failure; // neither could describe it, so report why videos.list couldn't
+}
+
+// The lengths of up to 50 videos, in whole seconds, for 1 unit of quota. A video with no length
+// (a live stream) is left out.
+async function youtubeLengths(videoIds: string[]): Promise<Map<string, number>> {
+  const lengths = new Map<string, number>();
+  if (videoIds.length === 0) return lengths;
+  const body = await callYoutube("/videos", { part: "contentDetails", id: videoIds.join(",") });
+  const items: Array<{ id: string; contentDetails?: { duration?: string } }> = body.items ?? [];
+  for (const video of items) {
+    const seconds = isoDurationSeconds(video.contentDetails?.duration);
+    if (seconds !== undefined) lengths.set(video.id, seconds);
+  }
+  return lengths;
 }
 
 // "PT3M33S" -> 213. YouTube reports lengths as ISO 8601 durations.
@@ -159,27 +179,41 @@ export async function lookupSong(platform: Platform, songId: string): Promise<So
   }
 }
 
-/** Matching's search: the ids on platform that fit title and artist, best first. Throws on API failure. */
+/**
+ * Matching's search: the songs on platform that fit title and artist, best first, with their
+ * lengths in seconds. Matching drops the ones whose length is wrong, so each search asks for 10
+ * results, which costs no more than 5. Throws on API failure.
+ */
 export async function searchSong(
   platform: Platform,
   title: string,
   artist: string,
-): Promise<string[]> {
+): Promise<Candidate[]> {
   if (platform === "SPOTIFY") {
     const q = `track:${title} artist:${artist.split(", ")[0]}`;
     const response = await callSpotify(
-      `/search?type=track&limit=5&market=US&q=${encodeURIComponent(q)}`,
+      `/search?type=track&limit=10&market=US&q=${encodeURIComponent(q)}`,
     );
     if (!response.ok) throw new Error(`Spotify search: ${response.status}`);
     const body = await response.json();
-    return body.tracks.items.map((track: { id: string }) => track.id);
+    type Track = { id: string; duration_ms?: number };
+    // Spotify sometimes leaves a hole (null) in the list
+    const tracks: Array<Track | null> = body.tracks?.items ?? [];
+    return tracks
+      .filter((track): track is Track => track !== null && typeof track.id === "string")
+      .map(({ id, duration_ms }) =>
+        typeof duration_ms === "number" && duration_ms > 0
+          ? { songId: id, duration: Math.round(duration_ms / 1000) }
+          : { songId: id },
+      );
   } else {
-    // YouTube allows about 100 searches a day; Matching remembers answers so this runs once per song
+    // YouTube allows about 100 searches a day; Matching remembers answers so this runs once per song.
+    // Search results don't include lengths, so one videos.list call (1 unit) gets them.
     const body = await callYoutube("/search", {
       part: "snippet",
       type: "video",
       videoCategoryId: "10",
-      maxResults: "5",
+      maxResults: "10",
       q: `${title} ${artist}`,
     });
     const items: Array<{ id: { videoId: string }; snippet: { channelTitle: string } }> =
@@ -192,9 +226,14 @@ export async function searchSong(
       if (/VEVO$/i.test(channel) && sameArtist(channel.slice(0, -"VEVO".length), artist)) return 1;
       return 2;
     };
-    return items
+    const ranked = items
       .toSorted((a, b) => rank(a.snippet.channelTitle) - rank(b.snippet.channelTitle))
       .map((video) => video.id.videoId);
+    const lengths = await youtubeLengths(ranked);
+    return ranked.map((songId) => {
+      const duration = lengths.get(songId);
+      return duration === undefined ? { songId } : { songId, duration };
+    });
   }
 }
 
@@ -216,7 +255,7 @@ export async function searchCatalog(text: string): Promise<CatalogTrack[]> {
     id: string;
     name: string;
     artists: Array<{ name: string }>;
-    album: { name: string };
+    album: { name: string; images?: Array<{ url: string; width: number | null }> };
     duration_ms: number;
   };
   // Spotify sometimes leaves a hole (null) in the list
@@ -229,7 +268,15 @@ export async function searchCatalog(text: string): Promise<CatalogTrack[]> {
       artist: track.artists.map((a) => a.name).join(", "),
       album: track.album.name,
       duration: Math.round(track.duration_ms / 1000),
+      art: coverArt(track.album.images ?? []),
     }));
+}
+
+// Spotify gives each album cover in a few sizes, usually 640, 300, and 64 pixels. A search
+// result shows it small, so the smallest that stays sharp on a high-density screen is enough.
+function coverArt(images: Array<{ url: string; width: number | null }>): string {
+  const bySize = images.toSorted((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  return (bySize.find((image) => (image.width ?? 0) >= 128) ?? bySize.at(-1))?.url ?? "";
 }
 
 // "TheKillers" is the same artist as "The Killers". When there are several artists, the first counts.

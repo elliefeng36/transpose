@@ -5,6 +5,7 @@ export class PlaylistExists extends Error {}
 export class PlaylistNotFound extends Error {}
 export class SongInPlaylist extends Error {}
 export class SongNotInPlaylist extends Error {}
+export class NotOwner extends Error {}
 
 export interface Playlist {
   _id: string;
@@ -86,6 +87,23 @@ export class PlaylistingConcept {
       { $pull: { songs: { "song._id": song._id } as any } },
     );
     return { song };
+  }
+
+  // Deleting a playlist frees its title for a new one.
+  async delete({ playlist, owner }: { playlist: string; owner: string }) {
+    const result = await this.playlists.deleteOne({ _id: playlist, owner });
+    if (result.deletedCount === 0) {
+      throw new NotOwner("Only the playlist's owner can do that.");
+    }
+    return { playlist };
+  }
+
+  async transfer({ playlist, owner, newOwner }: { playlist: string; owner: string; newOwner: string }) {
+    const result = await this.playlists.updateOne({ _id: playlist, owner }, { $set: { owner: newOwner } });
+    if (result.matchedCount === 0) {
+      throw new NotOwner("Only the playlist's owner can do that.");
+    }
+    return { playlist };
   }
 
   async _getPlaylist({ title }: { title: string }) {
