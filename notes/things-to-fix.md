@@ -41,7 +41,34 @@
 - I also thing the invites popup is ugly. The title should be left-justified (as it is everywhere else)
   ![alt text](image-2.png)
 
-DONE:
+- youtube/spotify watch history should contain the songs played through transpose, but I don't think it works ???
+
+- owners should be able to specify who gets delete perms, instead of just all collaborators only getting one perm
+
+# DONE:
+
+# November ???
 
 - importing playlists <3
 - make it so that songs play in the background even if you're not on that page
+
+# Dec 2
+
+- when adding a song, you should get a metadata popup
+    - I want it so that when adding a song, instead of a song logo on the left, you show the album cover on the left. Additionally, when I want to add a song, I should be able to click on the song, and the popup will show the youtube/spotify embeds corresponding to that song.
+    - More specifically, if the song is already on transpose, you'll show something very similar to what you see in the player when you play a song in transpose. There will be the embed on the left, the Title of the song, the artist name, the length of the song, a music timeline, a pause/start button, and a "switch to youtube/switch to spotify" button. So it basically looks the same as the player, but without the playlist specific elements (e.g. skip to next song, shuffle play, etc)
+
+# Dec 3
+
+- some UI changes
+- the system uses song lengths to verify if the chosen song is correct (w/ a 10 second buffer)
+- oh, one more thing. for the loading animation, i want to see it when you're importing a playlist, too. So there's the notes loading in, and then under the notes is the number of songs already uploaded (that line of text already exists, I'm just giving a reference of where the loading animation should go)
+- users should be able to remove other users from playlists they own, as well as delete playlists. Whenever you do such a destructive move, a confirmation popup will show up. If a user deletes a playlist that someone else also contributes to, that pop-up will also ask who should be the new owner. If no one owns a playlist (everyone who collaborating deleted it), then that playlist gets deleted permanently.
+
+Additionally when owners invite other users, they should be able to specify perms better. What that means is, for instance, an owner should be able to invite read-only users, add-only, add-and-delete, and delete-only (although I'm not sure what the last would be used for). Essentially, there's just a selector for add and delete perms respectively.
+
+# Thing to do:
+
+If the matching found the wrong song (e.g. the youtube link it found is wrong or something), you should be able to directly edit the song stored. Suppose Alice changes the link for "Let it Go" on her playlist. If this song is already used in other playlists, Alice's change shouldn't affect all the other playlists that already exist.
+
+This does mean that we will need to edit Matching.
