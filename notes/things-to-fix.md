@@ -45,6 +45,20 @@
 
 - owners should be able to specify who gets delete perms, instead of just all collaborators only getting one perm
 
+# E's feedback
+
+- quality of life improvement: make it so that the hover text describing buttons (invite a friend, members, etc etc) appears immediately instead of there being a slow fade-in time. (Fade-in should be immediate; fade-out could be slow. Remove the delay, and maybe shorten the fade)
+- Instead of restricting user freedom (when song is already "in this playlist" you can't press it at all), just give a warning ("are you sure you want to add this song, it's already in the playlist)
+- Loop button -- replay one song only
+- When you search up a song that doesn't exist in the playlist, you should be asked if you want to add it. (No songs match "best part". Do you want to add it?) And when you click that, the "add a song" popup appears with "best part" already searched up
+- he likes the imagery of the music notes, but would enjoy seeing the album covers SOMEWHERE -- he strongly associates music with their corresponding album covers
+- auto-refresh is a nice quality of life thing, but not THAT important
+- replace "delete playlist" with "leave playlist" (if there's multiple people) (he was very reluctant to hit that button bc it was unclear, before pressing that button, if deleting the playlist would delete it for everyone else)
+- if you're an owner, the "members" description should say "manage members" instead, so it's clear that's where you manage permissions
+- he wants a play button for a playlist -- that's what he's used to lol
+- expects a description of the app as a home page (when not signed in), with a "create an account" button, rather than directly a "sign in" page
+- also is there a way to reorder the songs in a playlist?
+
 # DONE:
 
 # November ???

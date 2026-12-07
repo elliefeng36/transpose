@@ -1,0 +1,21 @@
+# Study report 1
+
+**Participant:** Espen Slettnes. He actually uses both Spotify and YouTube Music regularly, and he listens to different types of music on each platform. He doesn't frequently share playlists with friends on other platforms, but he does often need to shift music from one platform to another.
+
+He finished all the tasks on his own, though he did struggle with setting the default player. He found it eventually, but only after playing with other parts of the app.
+
+Overall, his experience with the app was quite positive: when asked if he would use it, he stated that he likely would. He liked the UI and everything was relatively easy to find. Below are some thoughts he had pertaining to how to improve the app further.
+
+**Unclear controls.** He told the playlist's icon buttons apart by hovering over them, and said their tooltips took too long to appear. In particular, he often quickly skims his mouse over all the controls to see what they do, and since the tooltips appeared with a slight delay, this strongly impacted his quality of life with this app.
+
+In task 7, he was very reluctant to press "Delete playlist," because he before pressing the button, he couldn't tell whether it would delete the playlist for his friend too. The confirmation popup answers that, but only after the button is pressed. He suggested that this issue would be solved if, instead of "Delete Playlist", that button were relabeled as "Leave Playlist" (especially when there are multiple users).
+
+He also suggested labeling the members button "Manage members" for owners, so it's clear that's where permissions change.
+
+**Adding songs.** He typed "best part" into the playlist's search bar, which only filters the playlist's own songs, and got "No songs match 'best part'." He suggested that Transpose should offer to add "best song"--this would be a quick change, and significantly improve his experience.
+
+**User Freedom** When a search result was marked IN THIS PLAYLIST, he couldn't choose it at all. He said a warning would be better than being blocked. In other words, he believes that we should provide more freedom to the users, rather than blocking the users at potentially arbitrary restrictions. For instance, he often has duplicates in his playlists, and actually quite enjoys being able to do so.
+
+**Habits from other music apps.** He wanted a button that plays the whole playlist, and a way to repeat one song (repeat covers only the whole playlist). He asked whether songs can be reordered; they can't. He liked the music-note imagery, but he strongly associates songs with their album covers, which Transpose shows only in search results and the player. When signed out, he expected a page describing Transpose with a way to create an account, not a sign-in form.
+
+**Lower priority.** Changes from others only appear after a refresh. He called live updates nice to have but not that important.
