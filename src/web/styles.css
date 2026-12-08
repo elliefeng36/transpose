@@ -1574,12 +1574,14 @@ dialog.sheet::backdrop {
   letter-spacing: 0.14em;
 }
 
-.choice:has(input:checked) {
+.choice:has(input:checked),
+.choice[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
 }
 
-.choice:has(input:focus-visible) {
+.choice:has(input:focus-visible),
+.choice:focus-visible {
   outline: 2px solid var(--hover);
   outline-offset: 3px;
 }
@@ -1947,6 +1949,12 @@ dialog.sheet::backdrop {
 
 .auth form {
   margin-top: 8px;
+}
+
+.auth__platform-hint {
+  margin: 8px 20px 0;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .auth__switch {

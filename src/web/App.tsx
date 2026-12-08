@@ -48,11 +48,15 @@ function useTheme(): [Theme, (theme: Theme) => void] {
   return [theme, choose];
 }
 
+function defaultPlayerKey(account: string) {
+  return `transpose.player.${account}`;
+}
+
 /** Which player songs open in, remembered per account in this browser. */
 function useDefaultPlayer(
   account: string,
 ): [Platform, (platform: Platform) => void] {
-  const key = `transpose.player.${account}`;
+  const key = defaultPlayerKey(account);
   const [player, setPlayer] = useState<Platform>(
     readStored(key) === "SPOTIFY" ? "SPOTIFY" : "YOUTUBE",
   );
@@ -398,7 +402,7 @@ function AccountMenu({
           <fieldset>
             <legend>DEFAULT PLAYER</legend>
             <div className="choices">
-              {(["YOUTUBE", "SPOTIFY"] as const).map((platform) => (
+              {(["SPOTIFY", "YOUTUBE"] as const).map((platform) => (
                 <label key={platform} className="choice">
                   <input
                     type="radio"
@@ -443,6 +447,7 @@ function AuthPage({
   const [mode, setMode] = useState<"sign-in" | "register">("sign-in");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [platform, setPlatform] = useState<Platform>("SPOTIFY");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -462,6 +467,7 @@ function AuthPage({
     try {
       const path = mode === "sign-in" ? "/auth/sign-in" : "/auth/register";
       const { account } = await call(path, { username: name, password });
+      if (mode === "register") writeStored(defaultPlayerKey(account), platform);
       onSignedIn(account);
     } catch (failure) {
       const code = errorCode(failure);
@@ -484,9 +490,6 @@ function AuthPage({
       <Navbar theme={theme} onTheme={onTheme} />
       <main className="auth">
         <DropCap text={registering ? "Create an account" : "Sign in"} />
-        <p className="subtitle subtitle--italic">
-          Shared playlists that play on Spotify and YouTube alike.
-        </p>
         <form onSubmit={submit} noValidate>
           <div className="field">
             <label className="label" htmlFor="username">
@@ -517,6 +520,31 @@ function AuthPage({
               required
             />
           </div>
+          {registering && (
+            <div className="field">
+              <span className="label" id="signup-platform-label">
+                DEFAULT PLAYBACK PLATFORM
+              </span>
+              <div
+                className="choices"
+                role="group"
+                aria-labelledby="signup-platform-label"
+                aria-describedby="signup-platform-hint"
+              >
+                <button type="button" className="choice" disabled={busy}
+                  aria-pressed={platform === "SPOTIFY"} onClick={() => setPlatform("SPOTIFY")}>
+                  Spotify
+                </button>
+                <button type="button" className="choice" disabled={busy}
+                  aria-pressed={platform === "YOUTUBE"} onClick={() => setPlatform("YOUTUBE")}>
+                  YouTube
+                </button>
+              </div>
+              <p id="signup-platform-hint" className="auth__platform-hint">
+                You can change this later in Settings.
+              </p>
+            </div>
+          )}
           {error !== null && (
             <p className="message message--error" role="alert">
               {error}
