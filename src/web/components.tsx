@@ -168,17 +168,20 @@ const youtubeThumbnail = (id: string) =>
   `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 
 /**
- * A song's album cover, small and square: the art given, else the Spotify track's cover, else the
- * YouTube video's thumbnail. A note stands in until there is one, or when there's none.
+ * A song's album cover, square: the art given, else the Spotify track's cover, else the YouTube
+ * video's thumbnail. A note stands in until there is one, or when there's none. The class sets its
+ * size: small in a list of results, or the height of a song's staff.
  */
 export function Cover({
   art,
   spotify,
   youtube,
+  className = "result__art",
 }: {
   art?: string;
   spotify?: string;
   youtube?: string;
+  className?: string;
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const fallback = youtube !== undefined ? youtubeThumbnail(youtube) : null;
@@ -217,7 +220,7 @@ export function Cover({
   }, [art, spotify, youtube]);
 
   return (
-    <span ref={box} className="result__art" aria-hidden="true">
+    <span ref={box} className={className} aria-hidden="true">
       {src !== null && !broken ? (
         <img
           src={src}

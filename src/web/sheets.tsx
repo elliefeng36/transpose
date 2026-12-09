@@ -1374,9 +1374,10 @@ export function MembersSheet({
 }
 
 /**
- * Deleting a playlist, as each person on it sees it. A member takes it off their own list and
- * it stays for everyone else. The owner of a playlist others are on picks who owns it next, and
- * it leaves their list. The owner of a playlist no one else is on deletes it for good.
+ * Leaving or deleting a playlist, as each person on it sees it. A member leaves it: it comes off
+ * their own list and stays for everyone else. The owner of a playlist others are on also leaves
+ * it, after picking who owns it next. The owner of a playlist no one else is on deletes it for
+ * good.
  */
 export function DeletePlaylistSheet({
   playlist,
@@ -1401,6 +1402,8 @@ export function DeletePlaylistSheet({
   const notify = useNotify();
   const isOwner = owner === you;
   const others = members.map(({ member }) => member);
+  // anyone else on it keeps it, so this only takes you off it
+  const leaving = others.length > 0;
   const [newOwner, setNewOwner] = useState<string | null>(
     others.length === 1 ? others[0]! : null,
   );
@@ -1414,10 +1417,10 @@ export function DeletePlaylistSheet({
     try {
       if (!isOwner) {
         await call("/playlists/leave", { playlist });
-        notify(`Deleted ${title} from your playlists.`);
+        notify(`Left ${title}.`);
       } else if (newOwner !== null) {
         await call("/playlists/hand-over", { playlist, newOwner });
-        notify(`${newOwner} owns ${title} now, and it's gone from your playlists.`);
+        notify(`Left ${title}. ${newOwner} owns it now.`);
       } else {
         await call("/playlists/delete", { playlist });
         notify(`Deleted ${title}.`);
@@ -1430,7 +1433,9 @@ export function DeletePlaylistSheet({
           ? "Someone joined this playlist since you opened it. Close this and try again."
           : code === "FORBIDDEN"
             ? "That isn't possible anymore. Reload the page and try again."
-            : "Couldn't delete the playlist. Try again.",
+            : leaving
+              ? "Couldn't leave the playlist. Try again."
+              : "Couldn't delete the playlist. Try again.",
       );
       setBusy(false);
     }
@@ -1439,8 +1444,8 @@ export function DeletePlaylistSheet({
   const songs = `${songCount} ${songCount === 1 ? "song" : "songs"}`;
   return (
     <ConfirmSheet
-      title={`Delete ${title}?`}
-      confirm="DELETE"
+      title={leaving ? `Leave ${title}?` : `Delete ${title}?`}
+      confirm={leaving ? "LEAVE" : "DELETE"}
       busy={busy}
       error={error}
       ready={!isOwner || others.length === 0 || newOwner !== null}
@@ -1449,8 +1454,8 @@ export function DeletePlaylistSheet({
     >
       {!isOwner ? (
         <p className="hint">
-          It will leave your playlists, but stay for {owner} and everyone else
-          on it. To get it back, someone on it will have to invite you again.
+          It stays for {owner} and everyone else on it, and comes off your
+          playlists. To get it back, someone on it will have to invite you again.
         </p>
       ) : others.length === 0 ? (
         <p className="hint">
