@@ -473,20 +473,16 @@ button:disabled {
     font-size: 30px;
 }
 
-/* a little wider than a playlist's clef, so an eighth note's flag clears the cover's bar line */
-.staff--song .staff__clef {
-    flex-basis: 70px;
-}
-
-/* a song's album cover fills its staff from the top line to the bottom one, closed off by bar
-   lines like a measure of its own. 91px wide less the bar lines leaves it as square as the staff
-   is tall. */
+/* a song's album cover sits centered on the middle line, three spaces tall. The inner lines stop
+   a little before it on each side, as they do around text; the outer two run above and below. */
 .staff__art {
-    flex: 0 0 91px;
+    flex: 0 0 66px;
+    height: 66px;
+    align-self: center;
+    margin: 0 8px;
     display: grid;
     place-items: center;
-    border: solid var(--staff);
-    border-width: 0 1.5px;
+    border: 1.5px solid var(--staff);
     background: var(--surface);
     overflow: hidden;
 }
