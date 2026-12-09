@@ -18,13 +18,14 @@ import { navigate, useNotify } from "./shell.ts";
 import {
   AddButton,
   Collaborators,
+  Cover,
   DropCap,
   LoadingStaff,
   useLoadingShown,
   StaffBody,
   StaffStart,
 } from "./components.tsx";
-import { Search, Share, Trash, UserPlus, Users } from "./icons.tsx";
+import { Leave, Search, Share, Trash, UserPlus, Users } from "./icons.tsx";
 import {
   formatLength,
   noteFor,
@@ -381,6 +382,10 @@ export function PlaylistPage({
   }
 
   const members = page.members.map(({ member }) => member);
+  // with others on it, the playlist stays for them, so the button only takes you off it
+  const shared = members.length > 0;
+  const membersLabel = page.owner === account ? "Manage members" : "Members";
+  const deleteLabel = shared ? "Leave playlist" : "Delete playlist";
   const details = [
     `${songs.length} ${songs.length === 1 ? "song" : "songs"}`,
     totalLength(songs),
@@ -422,8 +427,8 @@ export function PlaylistPage({
           <button
             type="button"
             className="icon-button"
-            aria-label="Members"
-            data-tip="Members"
+            aria-label={membersLabel}
+            data-tip={membersLabel}
             onClick={() => setSheet("members")}
           >
             <Users />
@@ -441,11 +446,11 @@ export function PlaylistPage({
           <button
             type="button"
             className="icon-button"
-            aria-label="Delete playlist"
-            data-tip="Delete playlist"
+            aria-label={deleteLabel}
+            data-tip={deleteLabel}
             onClick={() => setSheet("delete")}
           >
-            <Trash />
+            {shared ? <Leave /> : <Trash />}
           </button>
           {page.canAdd && (
             <AddButton
@@ -661,6 +666,11 @@ function SongRow({
             glyph={note.glyph}
             note
             label={length ? `${note.name}: ${length}` : note.name}
+          />
+          <Cover
+            className="staff__art"
+            spotify={songIdOn(song, "SPOTIFY")}
+            youtube={songIdOn(song, "YOUTUBE")}
           />
           <StaffBody
             title={song.title}
