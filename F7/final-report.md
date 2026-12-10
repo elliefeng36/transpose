@@ -6,8 +6,6 @@ Friends frequently use music to spend time and connect together. For instance, t
 
 As of 2025, Spotify consisted of 31.4% of global music subscriptions, Apple Music of 12.6%, and YouTube Music of 12.4% ([Source](https://www.chartlex.com/blog/business/music-streaming-market-share-2026)). Meanwhile, for the US population, in 2026, 32% of the US population listened to Spotify, 23% to YouTube Music, 12% to Apple Music, and 12% to Pandora ([Source](https://www.edisonresearch.com/wp-content/uploads/2026/03/The-Infinite-Dial-2026-Presentation.pdf)). While the proportion of music streamers differs between different populations, overall, the music streaming market is clearly quite fractured between the main music providers.
 
-![alt text](image-1.png)
-
 [Source](https://www.edisonresearch.com/wp-content/uploads/2026/03/The-Infinite-Dial-2026-Presentation.pdf)
 
 But sharing music across platforms is highly inconvenient: most users listen to music through playlists, and it is highly difficult to share a Spotify playlist, for instance, with someone who does not use Spotify. In fact, someone is unable to listen to a Spotify playlist at all unless they get a Spotify account, and even if they do make an account, they're unable to even choose the order in which to play the music in a playlist ([Source](https://community.spotify.com/forum/en/discussion/5268490/share-spotify-playlist-to-non-spotify-user)).
